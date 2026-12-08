@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, FolderOpen, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import type { SavedStudentReport } from '../types/report';
 import { buildZaloUrl, normalizeZaloPhone } from '../utils/excelParser';
 
@@ -53,7 +53,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                     onClick={() => onLoadItem(item)}
                     title="Mở lại phiếu này để sửa"
                   >
-                    <FolderOpen size={14} />
+                    <Pencil size={14} />
                   </button>
                   <button
                     type="button"
