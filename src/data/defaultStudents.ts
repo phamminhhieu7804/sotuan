@@ -1,0 +1,27 @@
+import type { ExcelStudentRow } from '../types/report';
+
+export const DEFAULT_CLASS_STUDENTS: ExcelStudentRow[] = [
+  { studentName: 'Boone Juliana Linh', parentName: 'Hà Thị Như Thuỷ', phone: '0901991255' },
+  { studentName: 'NGUYỄN MINH TRIẾT', parentName: 'Phạm Thị Hà An', phone: '0914016555' },
+  { studentName: 'NGUYỄN HẠ LINH', parentName: 'NGUYỄN THỊ HÀ GIANG', phone: '0935664114' },
+  { studentName: 'Lê Hà Bảo Anh', parentName: 'Bùi Thị Hải Hà', phone: '0901123385' },
+  { studentName: 'Nguyễn Cát Vũ Mây', parentName: 'Nguyễn Mai Khánh Trang', phone: '0901949868' },
+  { studentName: 'Handojo Thuỳ Chi', parentName: 'Lã Thị Hằng', phone: '0909139788' },
+  { studentName: 'Phan Hoàng Yên Chi', parentName: 'Hoàng Thị Lan', phone: '0822844986' },
+  { studentName: 'Nguyen An Di', parentName: 'Nguyen Thi Hoa', phone: '0904351871' },
+  { studentName: 'Phạm Minh Triết', parentName: 'Nghiêm Thu Hằng', phone: '0984945000' },
+  { studentName: 'Nguyễn Hữu Hào', parentName: 'Trần Hoàng My', phone: '0905884856' },
+  { studentName: 'Đoàn Phúc Anh', parentName: 'Nguyễn Thị Tường Vy', phone: '0982178002' },
+  { studentName: 'Nguyễn Trần Phương Linh', parentName: 'Trần Thị Hồng Ngọc', phone: '0911126667' },
+  { studentName: 'Trần Nhật Vượng', parentName: 'Nguyễn Thị Thuỷ Ngân', phone: '0917377777' },
+  { studentName: 'Nguyễn Hoàng Thiện Minh', parentName: 'HOÀNG NGỌC LINH', phone: '0919798891' },
+  { studentName: 'Ngô Bảo Vy', parentName: 'Ngô Thị Sin', phone: '0328811997' },
+  { studentName: 'Bùi Hoàng Duy Anh', parentName: 'Nguyễn Minh Trang', phone: '0972352152' },
+  { studentName: 'Trần Mạnh Trường', parentName: 'Phan Thị Bích Ngọc', phone: '0329085924' },
+  { studentName: 'Nguyễn Hiền Phương Lam', parentName: 'Đầu Thị Xuân Phượng', phone: '0935615543' },
+  { studentName: 'CHÂU KHÁNH QUỲNH', parentName: 'TRẦN THỊ THANH HẰNG', phone: '0914819911' },
+  { studentName: 'Phạm Trúc Minh Đan', parentName: 'Lê Vân Trúc Ly', phone: '0977090676' },
+  { studentName: 'Bùi Hoàng Trọng Nhân', parentName: 'Mẹ Trọng Nhân', phone: '0395716588' },
+  { studentName: 'Tạ Danh Anh Đức', parentName: 'Danh Thị Mỹ Tính', phone: '0902600587' },
+  { studentName: 'Vũ Vĩnh Thái', parentName: 'Trần Thị Thắm', phone: '0963700677' },
+];

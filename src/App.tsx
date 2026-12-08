@@ -1,0 +1,313 @@
+import { useState } from 'react';
+import { ControlPanel } from './components/ControlPanel';
+import { ReportPreview } from './components/ReportPreview';
+import { SavedListPanel } from './components/SavedListPanel';
+import { DEFAULT_CLASS_STUDENTS } from './data/defaultStudents';
+import type {
+  ExcelStudentRow,
+  PhotoMap,
+  PhotoSlotId,
+  ReportFormData,
+  SavedStudentReport,
+} from './types/report';
+import { copyReportImageToClipboard, shareReportImage } from './utils/canvasExport';
+import { buildZaloUrl, parseExcelFile } from './utils/excelParser';
+import { readAndResizeImage } from './utils/imageLoader';
+import {
+  applySharedToForm,
+  DEFAULT_FORM_DATA,
+  extractSharedData,
+  loadSavedReports,
+  loadSharedInfo,
+  saveSavedReports,
+  saveSharedInfo,
+} from './utils/storage';
+
+const ACTIVITY_SLOTS: Exclude<PhotoSlotId, 'avatar'>[] = [
+  'act1',
+  'act2',
+  'act3',
+  'act4',
+  'act5',
+];
+
+export function App() {
+  const [form, setForm] = useState<ReportFormData>(() => {
+    const saved = loadSharedInfo();
+    const base = saved ? applySharedToForm(DEFAULT_FORM_DATA, saved) : DEFAULT_FORM_DATA;
+    const first = DEFAULT_CLASS_STUDENTS[0];
+    return {
+      ...base,
+      studentName: first.studentName,
+      parentName: first.parentName,
+      phone: first.phone ?? '',
+    };
+  });
+  const [photos, setPhotos] = useState<PhotoMap>(() => {
+    const saved = loadSharedInfo();
+    return saved?.sharedActivityPhotos ? { ...saved.sharedActivityPhotos } : {};
+  });
+  const [excelStudents, setExcelStudents] = useState<ExcelStudentRow[]>(DEFAULT_CLASS_STUDENTS);
+  const [selectedStudentIdx, setSelectedStudentIdx] = useState<number | null>(0);
+  const [excelError, setExcelError] = useState<string | null>(null);
+  const [studentDrafts, setStudentDrafts] = useState<
+    Record<number, { comment: string; avatar?: string }>
+  >({});
+  const [savedReports, setSavedReports] = useState<SavedStudentReport[]>(() => loadSavedReports());
+
+  const [saveActivityWithShared, setSaveActivityWithShared] = useState(true);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
+  const [isExporting, setIsExporting] = useState(false);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
+
+  const handleChangeField = <K extends keyof ReportFormData>(
+    key: K,
+    value: ReportFormData[K],
+  ) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleImportExcel = async (file: File) => {
+    setExcelError(null);
+    try {
+      const rows = await parseExcelFile(file);
+      if (rows.length === 0) {
+        setExcelError('File Excel không có dữ liệu học sinh.');
+        return;
+      }
+      setExcelStudents(rows);
+      setStudentDrafts({});
+      setSelectedStudentIdx(0);
+      setForm((prev) => ({
+        ...prev,
+        studentName: rows[0].studentName,
+        parentName: rows[0].parentName,
+        phone: rows[0].phone ?? '',
+        comment: rows[0].comment ?? prev.comment,
+      }));
+    } catch (err) {
+      setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Excel.');
+    }
+  };
+
+  const handleSelectExcelStudent = (nextIdx: number) => {
+    if (nextIdx < 0 || nextIdx >= excelStudents.length) return;
+    if (selectedStudentIdx !== null) {
+      setStudentDrafts((prev) => ({
+        ...prev,
+        [selectedStudentIdx]: { comment: form.comment, avatar: photos.avatar },
+      }));
+    }
+
+    const row = excelStudents[nextIdx];
+    const savedDraft = studentDrafts[nextIdx];
+    setSelectedStudentIdx(nextIdx);
+    setForm((prev) => ({
+      ...prev,
+      studentName: row.studentName,
+      parentName: row.parentName,
+      phone: row.phone ?? '',
+      comment: savedDraft?.comment ?? row.comment ?? prev.comment,
+    }));
+    setPhotos((prev) => {
+      const next = { ...prev };
+      if (savedDraft?.avatar) next.avatar = savedDraft.avatar;
+      else delete next.avatar;
+      return next;
+    });
+  };
+
+  const handleClearExcel = () => {
+    setExcelStudents([]);
+    setSelectedStudentIdx(null);
+    setStudentDrafts({});
+    setExcelError(null);
+  };
+
+  const handleSelectPhoto = async (slotId: PhotoSlotId, file: File) => {
+    const dataUrl = await readAndResizeImage(file);
+    setPhotos((prev) => ({ ...prev, [slotId]: dataUrl }));
+  };
+
+  const handleSelectBatchActivity = async (files: FileList) => {
+    const selected = Array.from(files).slice(0, ACTIVITY_SLOTS.length);
+    const entries = await Promise.all(
+      selected.map(async (file, idx) => [ACTIVITY_SLOTS[idx], await readAndResizeImage(file)] as const),
+    );
+    setPhotos((prev) => {
+      const next = { ...prev };
+      for (const [slotId, url] of entries) next[slotId] = url;
+      return next;
+    });
+  };
+
+  const handleRemovePhoto = (slotId: PhotoSlotId) => {
+    setPhotos((prev) => {
+      const next = { ...prev };
+      delete next[slotId];
+      return next;
+    });
+  };
+
+  const handleSaveShared = () => {
+    const payload = extractSharedData(form, photos, saveActivityWithShared);
+    const ok = saveSharedInfo(payload);
+    setSaveStatus(ok ? 'saved' : 'error');
+    window.setTimeout(() => setSaveStatus('idle'), 2500);
+  };
+
+  const advanceToNextStudent = (currentComment: string) => {
+    if (selectedStudentIdx !== null && selectedStudentIdx + 1 < excelStudents.length) {
+      const nextIdx = selectedStudentIdx + 1;
+      setStudentDrafts((prev) => ({
+        ...prev,
+        [selectedStudentIdx]: { comment: currentComment, avatar: photos.avatar },
+      }));
+      const row = excelStudents[nextIdx];
+      const savedDraft = studentDrafts[nextIdx];
+      setSelectedStudentIdx(nextIdx);
+      setForm((prev) => ({
+        ...prev,
+        studentName: row.studentName,
+        parentName: row.parentName,
+        phone: row.phone ?? '',
+        comment: savedDraft?.comment ?? row.comment ?? prev.comment,
+      }));
+      setPhotos((prev) => {
+        const next = { ...prev };
+        if (savedDraft?.avatar) next.avatar = savedDraft.avatar;
+        else delete next.avatar;
+        return next;
+      });
+      return;
+    }
+
+    setForm((prev) => ({ ...prev, studentName: '', parentName: '', phone: '' }));
+    setPhotos((prev) => {
+      const next = { ...prev };
+      delete next.avatar;
+      return next;
+    });
+  };
+
+  const upsertSavedReport = (done: boolean) => {
+    const newItem: SavedStudentReport = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      studentName: form.studentName.trim(),
+      parentName: form.parentName.trim(),
+      phone: form.phone.trim(),
+      done,
+      savedAt: new Date().toISOString(),
+      form: { ...form },
+      photos: { ...photos },
+    };
+    setSavedReports((prev) => {
+      const next = [newItem, ...prev];
+      saveSavedReports(next);
+      return next;
+    });
+  };
+
+  const handleSaveToList = () => {
+    const currentName = form.studentName;
+    upsertSavedReport(false);
+    advanceToNextStudent(form.comment);
+    setShareMessage(`Đã lưu phiếu của bé ${currentName || 'mới'} vào danh sách!`);
+    window.setTimeout(() => setShareMessage(null), 3000);
+  };
+
+  const handleToggleDone = (id: string) => {
+    setSavedReports((prev) => {
+      const next = prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item));
+      saveSavedReports(next);
+      return next;
+    });
+  };
+
+  const handleLoadSavedItem = (item: SavedStudentReport) => {
+    setForm({ ...item.form });
+    setPhotos({ ...item.photos });
+  };
+
+  const handleDeleteSavedItem = (id: string) => {
+    setSavedReports((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      saveSavedReports(next);
+      return next;
+    });
+  };
+
+  const handleShare = async () => {
+    const currentForm = { ...form };
+    const currentPhotos = { ...photos };
+    const zaloUrl = buildZaloUrl(currentForm.phone);
+
+    if (zaloUrl) {
+      window.open(zaloUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    setIsExporting(true);
+    try {
+      if (zaloUrl) {
+        const copied = await copyReportImageToClipboard(currentForm, currentPhotos);
+        setShareMessage(
+          copied
+            ? `Đã mở Zalo (${currentForm.phone}) và sao chép ảnh phiếu — dán (Ctrl+V) để gửi!`
+            : `Đã mở Zalo (${currentForm.phone}) cho bé ${currentForm.studentName}.`,
+        );
+      } else {
+        const result = await shareReportImage(currentForm, currentPhotos);
+        if (result === 'copied') {
+          setShareMessage('Đã sao chép ảnh phiếu! Bạn có thể dán (Ctrl+V) vào Zalo.');
+        }
+      }
+      upsertSavedReport(true);
+      advanceToNextStudent(currentForm.comment);
+      window.setTimeout(() => setShareMessage(null), 4000);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <div className={`app-layout ${savedReports.length > 0 ? 'with-saved-panel' : ''}`}>
+      <ControlPanel
+        form={form}
+        photos={photos}
+        excelStudents={excelStudents}
+        selectedStudentIdx={selectedStudentIdx}
+        excelError={excelError}
+        saveActivityWithShared={saveActivityWithShared}
+        saveStatus={saveStatus}
+        onChangeField={handleChangeField}
+        onImportExcel={handleImportExcel}
+        onSelectExcelStudent={handleSelectExcelStudent}
+        onClearExcel={handleClearExcel}
+        onToggleSaveActivity={setSaveActivityWithShared}
+        onSaveShared={handleSaveShared}
+        onSelectPhoto={handleSelectPhoto}
+        onSelectBatchActivity={handleSelectBatchActivity}
+        onRemovePhoto={handleRemovePhoto}
+      />
+      <ReportPreview
+        form={form}
+        photos={photos}
+        isExporting={isExporting}
+        shareMessage={shareMessage}
+        onSelectPhoto={handleSelectPhoto}
+        onShare={handleShare}
+        onSaveToList={handleSaveToList}
+      />
+      {savedReports.length > 0 && (
+        <SavedListPanel
+          items={savedReports}
+          onToggleDone={handleToggleDone}
+          onLoadItem={handleLoadSavedItem}
+          onDeleteItem={handleDeleteSavedItem}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;

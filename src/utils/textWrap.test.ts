@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { buildDownloadFilename, wrapTextLines } from './textWrap';
+
+describe('wrapTextLines', () => {
+  const fixedCharWidth = (s: string) => s.length * 10;
+
+  it('wraps text cleanly within maxWidth and maxLines', () => {
+    const text = 'Tuần này bé đi học rất ngoan và ăn ngủ đúng giờ';
+    const lines = wrapTextLines(text, 150, 9, fixedCharWidth);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) {
+      expect(fixedCharWidth(line)).toBeLessThanOrEqual(150);
+    }
+  });
+
+  it('preserves explicit line breaks and caps at maxLines', () => {
+    const text = 'Dòng 1\nDòng 2\nDòng 3\nDòng 4';
+    const lines = wrapTextLines(text, 200, 2, fixedCharWidth);
+    expect(lines).toEqual(['Dòng 1', 'Dòng 2']);
+  });
+});
+
+describe('buildDownloadFilename', () => {
+  it('slugifies Vietnamese student names cleanly', () => {
+    expect(buildDownloadFilename('Nguyễn Minh Anh')).toBe('nhan-xet-nguyen-minh-anh.png');
+    expect(buildDownloadFilename('Đỗ Gia Bảo')).toBe('nhan-xet-do-gia-bao.png');
+  });
+
+  it('falls back when student name is empty', () => {
+    expect(buildDownloadFilename('   ')).toBe('nhan-xet-cuoi-tuan.png');
+  });
+});

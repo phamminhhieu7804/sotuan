@@ -1,0 +1,59 @@
+/**
+ * Wraps multi-line Vietnamese text to fit within a fixed pixel width
+ * across a maximum number of ruled lines.
+ */
+export function wrapTextLines(
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+  measureWidth: (str: string) => number,
+): string[] {
+  if (!text.trim()) return [];
+
+  const paragraphs = text.split(/\r?\n/);
+  const result: string[] = [];
+
+  for (const paragraph of paragraphs) {
+    if (result.length >= maxLines) break;
+    if (!paragraph.trim()) {
+      result.push('');
+      continue;
+    }
+
+    const words = paragraph.trim().split(/\s+/);
+    let currentLine = '';
+
+    for (const word of words) {
+      const candidate = currentLine ? `${currentLine} ${word}` : word;
+      if (measureWidth(candidate) <= maxWidth || !currentLine) {
+        currentLine = candidate;
+      } else {
+        result.push(currentLine);
+        currentLine = word;
+        if (result.length >= maxLines) break;
+      }
+    }
+
+    if (currentLine && result.length < maxLines) {
+      result.push(currentLine);
+    }
+  }
+
+  return result.slice(0, maxLines);
+}
+
+/**
+ * Converts a student name into a safe, clean filename slug.
+ */
+export function buildDownloadFilename(studentName: string): string {
+  const cleaned = studentName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  return cleaned ? `nhan-xet-${cleaned}.png` : 'nhan-xet-cuoi-tuan.png';
+}
