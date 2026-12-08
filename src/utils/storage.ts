@@ -1,6 +1,6 @@
 import type { PhotoMap, ReportFormData, SavedStudentReport, SharedTemplateData } from '../types/report';
 
-const STORAGE_KEY = 'nhan_xet_cuoi_tuan_shared_v1';
+const STORAGE_KEY = 'nhan_xet_cuoi_tuan_shared_v2';
 const SAVED_REPORTS_KEY = 'nhan_xet_cuoi_tuan_saved_list_v1';
 
 export const DEFAULT_FORM_DATA: ReportFormData = {

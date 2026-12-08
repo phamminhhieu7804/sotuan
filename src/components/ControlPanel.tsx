@@ -138,7 +138,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <input
               id="className"
               type="text"
-              placeholder="Mầm 1"
+              placeholder=""
               value={form.className}
               onChange={(e) => onChangeField('className', e.target.value)}
             />
@@ -148,7 +148,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <input
               id="week"
               type="text"
-              placeholder="12"
+              placeholder=""
               value={form.week}
               onChange={(e) => onChangeField('week', e.target.value)}
             />
@@ -183,7 +183,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <input
             id="teacherName"
             type="text"
-            placeholder="Cô Lan"
+            placeholder=""
             value={form.teacherName}
             onChange={(e) => onChangeField('teacherName', e.target.value)}
           />
