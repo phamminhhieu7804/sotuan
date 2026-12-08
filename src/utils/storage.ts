@@ -85,8 +85,6 @@ export function applySharedToForm(
     theme: shared.theme ?? current.theme,
     className: shared.className ?? '',
     week: shared.week ?? '',
-    fromDate: shared.fromDate ?? '',
-    toDate: shared.toDate ?? '',
     comment: shared.comment ?? '',
     teacherName: shared.teacherName ?? '',
     parentName: shared.parentName ?? '',

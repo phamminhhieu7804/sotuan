@@ -16,13 +16,11 @@ interface ControlPanelProps {
   excelStudents: ExcelStudentRow[];
   selectedStudentIdx: number | null;
   excelError: string | null;
-  saveActivityWithShared: boolean;
   saveStatus: 'idle' | 'saved' | 'error';
   onChangeField: <K extends keyof ReportFormData>(key: K, value: ReportFormData[K]) => void;
   onImportExcel: (file: File) => void;
   onSelectExcelStudent: (index: number) => void;
   onClearExcel: () => void;
-  onToggleSaveActivity: (checked: boolean) => void;
   onSaveShared: () => void;
   onSelectPhoto: (slotId: PhotoSlotId, file: File) => void;
   onSelectBatchActivity: (files: FileList) => void;
@@ -35,13 +33,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   excelStudents,
   selectedStudentIdx,
   excelError,
-  saveActivityWithShared,
   saveStatus,
   onChangeField,
   onImportExcel,
   onSelectExcelStudent,
   onClearExcel,
-  onToggleSaveActivity,
   onSaveShared,
   onSelectPhoto,
   onSelectBatchActivity,
@@ -192,15 +188,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             onChange={(e) => onChangeField('teacherName', e.target.value)}
           />
         </div>
-
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={saveActivityWithShared}
-            onChange={(e) => onToggleSaveActivity(e.target.checked)}
-          />
-          <span>Lưu kèm 5 ảnh hoạt động để dùng chung cho cả lớp</span>
-        </label>
 
         <button type="button" className="btn-save-shared" onClick={onSaveShared}>
           {saveStatus === 'saved' ? <Check size={16} /> : <Save size={16} />}

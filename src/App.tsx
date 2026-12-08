@@ -22,6 +22,7 @@ import {
   saveSavedReports,
   saveSharedInfo,
 } from './utils/storage';
+import { getSchoolWeekDates } from './utils/weekDates';
 
 const ACTIVITY_SLOTS: Exclude<PhotoSlotId, 'avatar'>[] = [
   'act1',
@@ -34,19 +35,22 @@ const ACTIVITY_SLOTS: Exclude<PhotoSlotId, 'avatar'>[] = [
 export function App() {
   const [form, setForm] = useState<ReportFormData>(() => {
     const saved = loadSharedInfo();
-    const base = saved ? applySharedToForm(DEFAULT_FORM_DATA, saved) : DEFAULT_FORM_DATA;
+    const weekDates = getSchoolWeekDates();
+    const base: ReportFormData = {
+      ...DEFAULT_FORM_DATA,
+      fromDate: weekDates.fromDate,
+      toDate: weekDates.toDate,
+    };
+    const merged = saved ? applySharedToForm(base, saved) : base;
     const first = DEFAULT_CLASS_STUDENTS[0];
     return {
-      ...base,
+      ...merged,
       studentName: first.studentName,
       parentName: first.parentName,
       phone: first.phone ?? '',
     };
   });
-  const [photos, setPhotos] = useState<PhotoMap>(() => {
-    const saved = loadSharedInfo();
-    return saved?.sharedActivityPhotos ? { ...saved.sharedActivityPhotos } : {};
-  });
+  const [photos, setPhotos] = useState<PhotoMap>({});
   const [excelStudents, setExcelStudents] = useState<ExcelStudentRow[]>(DEFAULT_CLASS_STUDENTS);
   const [selectedStudentIdx, setSelectedStudentIdx] = useState<number | null>(0);
   const [excelError, setExcelError] = useState<string | null>(null);
@@ -55,7 +59,6 @@ export function App() {
   >({});
   const [savedReports, setSavedReports] = useState<SavedStudentReport[]>(() => loadSavedReports());
 
-  const [saveActivityWithShared, setSaveActivityWithShared] = useState(true);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const [isExporting, setIsExporting] = useState(false);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
@@ -150,7 +153,7 @@ export function App() {
   };
 
   const handleSaveShared = () => {
-    const payload = extractSharedData(form, photos, saveActivityWithShared);
+    const payload = extractSharedData(form, photos, false);
     const ok = saveSharedInfo(payload);
     setSaveStatus(ok ? 'saved' : 'error');
     window.setTimeout(() => setSaveStatus('idle'), 2500);
@@ -277,13 +280,11 @@ export function App() {
         excelStudents={excelStudents}
         selectedStudentIdx={selectedStudentIdx}
         excelError={excelError}
-        saveActivityWithShared={saveActivityWithShared}
         saveStatus={saveStatus}
         onChangeField={handleChangeField}
         onImportExcel={handleImportExcel}
         onSelectExcelStudent={handleSelectExcelStudent}
         onClearExcel={handleClearExcel}
-        onToggleSaveActivity={setSaveActivityWithShared}
         onSaveShared={handleSaveShared}
         onSelectPhoto={handleSelectPhoto}
         onSelectBatchActivity={handleSelectBatchActivity}
