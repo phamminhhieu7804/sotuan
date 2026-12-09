@@ -28,7 +28,7 @@ describe('shared template storage', () => {
       parentName: 'Mẹ Lan',
     };
 
-    const shared = extractSharedData(form, { avatar: 'data:avatar', act1: 'data:act1' }, true);
+    const shared = extractSharedData(form);
     expect(saveSharedInfo(shared)).toBe(true);
 
     const loaded = loadSharedInfo();
@@ -41,7 +41,5 @@ describe('shared template storage', () => {
     expect(nextForm.studentName).toBe('Bé Tự Nhập');
     expect(nextForm.className).toBe('Mầm 2');
     expect(nextForm.teacherName).toBe('Cô Hoa');
-    expect(loaded?.sharedActivityPhotos?.act1).toBe('data:act1');
-    expect((loaded?.sharedActivityPhotos as Record<string, string>)?.avatar).toBeUndefined();
   });
 });

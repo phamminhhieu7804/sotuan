@@ -1,15 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookmarkPlus, ImagePlus, Share2 } from 'lucide-react';
 import {
-  COMMENT_BOX,
-  FIELD_POSITIONS,
-  PHOTO_SLOTS,
+  TEMPLATE_LAYOUTS,
   type PhotoMap,
   type PhotoSlotId,
   type ReportFormData,
-  RULED_LINES_Y,
-  TEMPLATE_HEIGHT,
-  TEMPLATE_WIDTH,
 } from '../types/report';
 import { wrapTextLines } from '../utils/textWrap';
 
@@ -33,6 +28,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   onSaveToList,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const layout = TEMPLATE_LAYOUTS[form.theme];
   const [scale, setScale] = useState(0.8);
 
   useEffect(() => {
@@ -41,34 +37,36 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
     const updateScale = () => {
       const available = el.clientWidth - 32;
       if (available > 0) {
-        setScale(Math.min(1, available / TEMPLATE_WIDTH));
+        setScale(Math.min(1, available / layout.width));
       }
     };
     updateScale();
     const observer = new ResizeObserver(updateScale);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [layout.width]);
 
   const getCommentLines = (): string[] => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    if (!ctx) return form.comment.split('\n').slice(0, RULED_LINES_Y.length);
-    ctx.font = `600 ${COMMENT_BOX.fontSize}px 'Nunito', 'Quicksand', sans-serif`;
+    if (!ctx) return form.comment.split('\n').slice(0, layout.ruledLinesY.length);
+    ctx.font = `600 ${layout.commentBox.fontSize}px 'Nunito', 'Quicksand', sans-serif`;
     return wrapTextLines(
       form.comment,
-      COMMENT_BOX.maxWidth,
-      RULED_LINES_Y.length,
+      layout.commentBox.maxWidth,
+      layout.ruledLinesY.length,
       (s) => ctx.measureText(s).width,
     );
   };
   const commentLines = getCommentLines();
+  const avatarSlot = layout.avatarSlot;
+  const avatarSrc = photos.avatar;
 
   return (
     <main className="preview-area">
       <div className="preview-toolbar">
         <span className="preview-hint">
-          {shareMessage ?? 'Bấm vào khung ảnh trên phiếu để thay ảnh'}
+          {shareMessage ?? 'Bấm vào khung ảnh đại diện trên phiếu để thay ảnh'}
         </span>
         <div className="toolbar-actions">
           <button
@@ -96,15 +94,15 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
         <div
           className="preview-stage-sizer"
           style={{
-            width: TEMPLATE_WIDTH * scale,
-            height: TEMPLATE_HEIGHT * scale,
+            width: layout.width * scale,
+            height: layout.height * scale,
           }}
         >
           <div
             className="report-canvas"
             style={{
-              width: TEMPLATE_WIDTH,
-              height: TEMPLATE_HEIGHT,
+              width: layout.width,
+              height: layout.height,
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
             }}
@@ -113,62 +111,57 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
               src={`/templates/${form.theme}.jpg`}
               alt="Mẫu nhận xét cuối tuần"
               className="template-bg"
+              style={{ width: layout.width, height: layout.height }}
               draggable={false}
             />
 
-            {PHOTO_SLOTS.map((slot) => {
-              const src = photos[slot.id];
-              return (
-                <label
-                  key={slot.id}
-                  className={`slot-overlay ${src ? 'has-photo' : ''}`}
-                  style={{
-                    left: slot.x,
-                    top: slot.y,
-                    width: slot.w,
-                    height: slot.h,
-                    borderRadius: slot.radius,
-                  }}
-                  title={`Chọn ${slot.label}`}
-                >
-                  {src && <img src={src} alt={slot.label} className="slot-img" />}
-                  <span className="slot-hover-badge">
-                    <ImagePlus size={16} />
-                    <span>{src ? 'Đổi ảnh' : 'Thêm ảnh'}</span>
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        onSelectPhoto(slot.id, file);
-                        e.target.value = '';
-                      }
-                    }}
-                  />
-                </label>
-              );
-            })}
+            <label
+              className={`slot-overlay ${avatarSrc ? 'has-photo' : ''}`}
+              style={{
+                left: avatarSlot.x,
+                top: avatarSlot.y,
+                width: avatarSlot.w,
+                height: avatarSlot.h,
+                borderRadius: avatarSlot.radius,
+              }}
+              title="Chọn ảnh đại diện bé"
+            >
+              {avatarSrc && <img src={avatarSrc} alt="Ảnh đại diện bé" className="slot-img" />}
+              <span className="slot-hover-badge">
+                <ImagePlus size={16} />
+                <span>{avatarSrc ? 'Đổi ảnh' : 'Thêm ảnh'}</span>
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    onSelectPhoto('avatar', file);
+                    e.target.value = '';
+                  }
+                }}
+              />
+            </label>
 
-            <OverlayText text={form.studentName} pos={FIELD_POSITIONS.studentName} bold />
-            <OverlayText text={form.className} pos={FIELD_POSITIONS.className} />
-            <OverlayText text={form.week} pos={FIELD_POSITIONS.week} />
-            <OverlayText text={form.fromDate} pos={FIELD_POSITIONS.fromDate} />
-            <OverlayText text={form.toDate} pos={FIELD_POSITIONS.toDate} />
-            <OverlayText text={form.teacherName} pos={FIELD_POSITIONS.teacherName} />
-            <OverlayText text={form.parentName} pos={FIELD_POSITIONS.parentName} />
+            <OverlayText text={form.studentName} pos={layout.fields.studentName} bold />
+            <OverlayText text={form.className} pos={layout.fields.className} />
+            <OverlayText text={form.week} pos={layout.fields.week} />
+            <OverlayText text={form.fromDate} pos={layout.fields.fromDate} />
+            <OverlayText text={form.toDate} pos={layout.fields.toDate} />
+            <OverlayText text={form.teacherName} pos={layout.fields.teacherName} />
+            <OverlayText text={form.parentName} pos={layout.fields.parentName} />
 
             {commentLines.map((line, idx) => (
               <div
                 key={idx}
                 className="overlay-text comment-line"
                 style={{
-                  left: COMMENT_BOX.x,
-                  top: RULED_LINES_Y[idx] - 17,
-                  width: COMMENT_BOX.maxWidth,
-                  fontSize: COMMENT_BOX.fontSize,
+                  left: layout.commentBox.x,
+                  top: layout.ruledLinesY[idx] - 17,
+                  width: layout.commentBox.maxWidth,
+                  fontSize: layout.commentBox.fontSize,
                 }}
               >
                 {line}

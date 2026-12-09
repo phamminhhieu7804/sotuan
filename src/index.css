@@ -297,6 +297,10 @@ body {
   cursor: pointer;
 }
 
+.single-avatar-dropzone {
+  height: 112px;
+}
+
 .photo-dropzone:hover {
   border-color: #3b82f6;
 }

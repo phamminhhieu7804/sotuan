@@ -1,13 +1,8 @@
 import {
-  COMMENT_BOX,
-  FIELD_POSITIONS,
-  PHOTO_SLOTS,
+  TEMPLATE_LAYOUTS,
   type PhotoMap,
   type PhotoSlotConfig,
   type ReportFormData,
-  RULED_LINES_Y,
-  TEMPLATE_HEIGHT,
-  TEMPLATE_WIDTH,
 } from '../types/report';
 import { buildDownloadFilename, wrapTextLines } from './textWrap';
 
@@ -79,9 +74,10 @@ async function renderReportCanvas(
     await document.fonts.ready;
   }
 
+  const layout = TEMPLATE_LAYOUTS[form.theme];
   const canvas = document.createElement('canvas');
-  canvas.width = TEMPLATE_WIDTH * EXPORT_SCALE;
-  canvas.height = TEMPLATE_HEIGHT * EXPORT_SCALE;
+  canvas.width = layout.width * EXPORT_SCALE;
+  canvas.height = layout.height * EXPORT_SCALE;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Trình duyệt không hỗ trợ xuất ảnh Canvas.');
@@ -90,33 +86,32 @@ async function renderReportCanvas(
 
   const templateUrl = `/templates/${form.theme}.jpg`;
   const bgImg = await loadHtmlImage(templateUrl);
-  ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+  ctx.drawImage(bgImg, 0, 0, layout.width, layout.height);
 
-  for (const slot of PHOTO_SLOTS) {
-    const src = photos[slot.id];
-    if (!src) continue;
-    const photoImg = await loadHtmlImage(src);
-    drawRoundedCoverImage(ctx, photoImg, slot);
+  if (photos.avatar) {
+    const photoImg = await loadHtmlImage(photos.avatar);
+    drawRoundedCoverImage(ctx, photoImg, layout.avatarSlot);
   }
 
-  drawFittedField(ctx, form.studentName, FIELD_POSITIONS.studentName.x, FIELD_POSITIONS.studentName.y, FIELD_POSITIONS.studentName.maxWidth, FIELD_POSITIONS.studentName.fontSize, true);
-  drawFittedField(ctx, form.className, FIELD_POSITIONS.className.x, FIELD_POSITIONS.className.y, FIELD_POSITIONS.className.maxWidth, FIELD_POSITIONS.className.fontSize);
-  drawFittedField(ctx, form.week, FIELD_POSITIONS.week.x, FIELD_POSITIONS.week.y, FIELD_POSITIONS.week.maxWidth, FIELD_POSITIONS.week.fontSize);
-  drawFittedField(ctx, form.fromDate, FIELD_POSITIONS.fromDate.x, FIELD_POSITIONS.fromDate.y, FIELD_POSITIONS.fromDate.maxWidth, FIELD_POSITIONS.fromDate.fontSize);
-  drawFittedField(ctx, form.toDate, FIELD_POSITIONS.toDate.x, FIELD_POSITIONS.toDate.y, FIELD_POSITIONS.toDate.maxWidth, FIELD_POSITIONS.toDate.fontSize);
-  drawFittedField(ctx, form.teacherName, FIELD_POSITIONS.teacherName.x, FIELD_POSITIONS.teacherName.y, FIELD_POSITIONS.teacherName.maxWidth, FIELD_POSITIONS.teacherName.fontSize);
-  drawFittedField(ctx, form.parentName, FIELD_POSITIONS.parentName.x, FIELD_POSITIONS.parentName.y, FIELD_POSITIONS.parentName.maxWidth, FIELD_POSITIONS.parentName.fontSize);
+  const f = layout.fields;
+  drawFittedField(ctx, form.studentName, f.studentName.x, f.studentName.y, f.studentName.maxWidth, f.studentName.fontSize, true);
+  drawFittedField(ctx, form.className, f.className.x, f.className.y, f.className.maxWidth, f.className.fontSize);
+  drawFittedField(ctx, form.week, f.week.x, f.week.y, f.week.maxWidth, f.week.fontSize);
+  drawFittedField(ctx, form.fromDate, f.fromDate.x, f.fromDate.y, f.fromDate.maxWidth, f.fromDate.fontSize);
+  drawFittedField(ctx, form.toDate, f.toDate.x, f.toDate.y, f.toDate.maxWidth, f.toDate.fontSize);
+  drawFittedField(ctx, form.teacherName, f.teacherName.x, f.teacherName.y, f.teacherName.maxWidth, f.teacherName.fontSize);
+  drawFittedField(ctx, form.parentName, f.parentName.x, f.parentName.y, f.parentName.maxWidth, f.parentName.fontSize);
 
-  ctx.font = `600 ${COMMENT_BOX.fontSize}px ${FONT_FAMILY}`;
+  ctx.font = `600 ${layout.commentBox.fontSize}px ${FONT_FAMILY}`;
   ctx.fillStyle = TEXT_COLOR;
   const lines = wrapTextLines(
     form.comment,
-    COMMENT_BOX.maxWidth,
-    RULED_LINES_Y.length,
+    layout.commentBox.maxWidth,
+    layout.ruledLinesY.length,
     (str) => ctx.measureText(str).width,
   );
   lines.forEach((line, idx) => {
-    ctx.fillText(line, COMMENT_BOX.x, RULED_LINES_Y[idx] - 3, COMMENT_BOX.maxWidth);
+    ctx.fillText(line, layout.commentBox.x, layout.ruledLinesY[idx] - 3, layout.commentBox.maxWidth);
   });
 
   return canvas;

@@ -24,14 +24,6 @@ import {
 } from './utils/storage';
 import { getSchoolWeekDates } from './utils/weekDates';
 
-const ACTIVITY_SLOTS: Exclude<PhotoSlotId, 'avatar'>[] = [
-  'act1',
-  'act2',
-  'act3',
-  'act4',
-  'act5',
-];
-
 export function App() {
   const [form, setForm] = useState<ReportFormData>(() => {
     const saved = loadSharedInfo();
@@ -132,18 +124,6 @@ export function App() {
     setPhotos((prev) => ({ ...prev, [slotId]: dataUrl }));
   };
 
-  const handleSelectBatchActivity = async (files: FileList) => {
-    const selected = Array.from(files).slice(0, ACTIVITY_SLOTS.length);
-    const entries = await Promise.all(
-      selected.map(async (file, idx) => [ACTIVITY_SLOTS[idx], await readAndResizeImage(file)] as const),
-    );
-    setPhotos((prev) => {
-      const next = { ...prev };
-      for (const [slotId, url] of entries) next[slotId] = url;
-      return next;
-    });
-  };
-
   const handleRemovePhoto = (slotId: PhotoSlotId) => {
     setPhotos((prev) => {
       const next = { ...prev };
@@ -153,7 +133,7 @@ export function App() {
   };
 
   const handleSaveShared = () => {
-    const payload = extractSharedData(form, photos, false);
+    const payload = extractSharedData(form);
     const ok = saveSharedInfo(payload);
     setSaveStatus(ok ? 'saved' : 'error');
     window.setTimeout(() => setSaveStatus('idle'), 2500);
@@ -287,7 +267,6 @@ export function App() {
         onClearExcel={handleClearExcel}
         onSaveShared={handleSaveShared}
         onSelectPhoto={handleSelectPhoto}
-        onSelectBatchActivity={handleSelectBatchActivity}
         onRemovePhoto={handleRemovePhoto}
       />
       <ReportPreview

@@ -23,7 +23,6 @@ interface ControlPanelProps {
   onClearExcel: () => void;
   onSaveShared: () => void;
   onSelectPhoto: (slotId: PhotoSlotId, file: File) => void;
-  onSelectBatchActivity: (files: FileList) => void;
   onRemovePhoto: (slotId: PhotoSlotId) => void;
 }
 
@@ -40,7 +39,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onClearExcel,
   onSaveShared,
   onSelectPhoto,
-  onSelectBatchActivity,
   onRemovePhoto,
 }) => {
   const handleTheme = (theme: TemplateTheme) => onChangeField('theme', theme);
@@ -49,7 +47,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     <aside className="control-panel">
       <div className="panel-header">
         <h1>Phiếu Nhận Xét Cuối Tuần</h1>
-        <p>Nhập thông tin, thêm 6 ảnh và tải phiếu về máy</p>
+        <p>Nhập thông tin, thêm ảnh đại diện và chia sẻ/lưu phiếu</p>
       </div>
 
       <section className="panel-section">
@@ -203,7 +201,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <PhotoSlotGrid
         photos={photos}
         onSelectPhoto={onSelectPhoto}
-        onSelectBatchActivity={onSelectBatchActivity}
         onRemovePhoto={onRemovePhoto}
       />
     </aside>

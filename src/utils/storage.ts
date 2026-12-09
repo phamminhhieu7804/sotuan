@@ -1,4 +1,4 @@
-import type { PhotoMap, ReportFormData, SavedStudentReport, SharedTemplateData } from '../types/report';
+import type { ReportFormData, SavedStudentReport, SharedTemplateData } from '../types/report';
 
 const STORAGE_KEY = 'nhan_xet_cuoi_tuan_shared_v2';
 const SAVED_REPORTS_KEY = 'nhan_xet_cuoi_tuan_saved_list_v1';
@@ -21,10 +21,8 @@ export const DEFAULT_FORM_DATA: ReportFormData = {
  */
 export function extractSharedData(
   form: ReportFormData,
-  photos: PhotoMap,
-  includeActivityPhotos: boolean,
 ): SharedTemplateData {
-  const shared: SharedTemplateData = {
+  return {
     theme: form.theme,
     className: form.className,
     week: form.week,
@@ -34,18 +32,6 @@ export function extractSharedData(
     teacherName: form.teacherName,
     parentName: form.parentName,
   };
-
-  if (includeActivityPhotos) {
-    shared.sharedActivityPhotos = {
-      act1: photos.act1,
-      act2: photos.act2,
-      act3: photos.act3,
-      act4: photos.act4,
-      act5: photos.act5,
-    };
-  }
-
-  return shared;
 }
 
 /**
