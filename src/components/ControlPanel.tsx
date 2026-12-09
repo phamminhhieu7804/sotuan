@@ -8,6 +8,7 @@ import type {
   TemplateTheme,
 } from '../types/report';
 import { ExcelImportBox } from './ExcelImportBox';
+import { MatchStatusPanel } from './MatchStatusPanel';
 import { PhotoSlotGrid } from './PhotoSlotGrid';
 
 interface ControlPanelProps {
@@ -17,6 +18,11 @@ interface ControlPanelProps {
   selectedStudentIdx: number | null;
   excelError: string | null;
   wordStatus: string | null;
+  importedFlags: {
+    excel: boolean;
+    photos: boolean;
+    comments: boolean;
+  };
   saveStatus: 'idle' | 'saved' | 'error';
   onChangeField: <K extends keyof ReportFormData>(key: K, value: ReportFormData[K]) => void;
   onImportExcel: (file: File) => void;
@@ -36,6 +42,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   selectedStudentIdx,
   excelError,
   wordStatus,
+  importedFlags,
   saveStatus,
   onChangeField,
   onImportExcel,
@@ -90,6 +97,15 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           onSelectIndex={onSelectExcelStudent}
           onClearList={onClearExcel}
         />
+
+        {excelStudents.length > 0 && (
+          <MatchStatusPanel
+            students={excelStudents}
+            selectedIndex={selectedStudentIdx}
+            importedFlags={importedFlags}
+            onSelectStudent={onSelectExcelStudent}
+          />
+        )}
 
         <div className="field-group">
           <label htmlFor="studentName">Họ tên bé</label>

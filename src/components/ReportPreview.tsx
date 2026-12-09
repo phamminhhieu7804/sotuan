@@ -6,7 +6,7 @@ import {
   type PhotoSlotId,
   type ReportFormData,
 } from '../types/report';
-import { wrapTextLines } from '../utils/textWrap';
+import { toVietnameseTitleCase, wrapTextLines } from '../utils/textWrap';
 
 interface ReportPreviewProps {
   form: ReportFormData;
@@ -145,14 +145,14 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
               />
             </label>
 
-            <OverlayText text={form.studentName} pos={layout.fields.studentName} bold />
+            <OverlayText text={toVietnameseTitleCase(form.studentName)} pos={layout.fields.studentName} bold />
             <OverlayText text={form.className} pos={layout.fields.className} />
             <OverlayText text={form.week} pos={layout.fields.week} />
             <OverlayText text={form.fromDate} pos={layout.fields.fromDate} />
             <OverlayText text={form.toDate} pos={layout.fields.toDate} />
-            <OverlayText text={form.teacher1} pos={layout.fields.teacher1} />
-            <OverlayText text={form.teacher2} pos={layout.fields.teacher2} />
-            <OverlayText text={form.teacher3} pos={layout.fields.teacher3} />
+            <OverlayText text={toVietnameseTitleCase(form.teacher1)} pos={layout.fields.teacher1} />
+            <OverlayText text={toVietnameseTitleCase(form.teacher2)} pos={layout.fields.teacher2} />
+            <OverlayText text={toVietnameseTitleCase(form.teacher3)} pos={layout.fields.teacher3} />
 
             {commentLines.map((line, idx) => (
               <div

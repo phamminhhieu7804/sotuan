@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ControlPanel } from './components/ControlPanel';
-import { MatchStatusPanel } from './components/MatchStatusPanel';
 import { ReportPreview } from './components/ReportPreview';
 import { SavedListPanel } from './components/SavedListPanel';
 import { DEFAULT_CLASS_STUDENTS } from './data/defaultStudents';
@@ -306,7 +305,7 @@ export function App() {
   };
 
   return (
-    <div className="app-layout with-saved-panel">
+    <div className={`app-layout ${savedReports.length > 0 ? 'with-saved-panel' : ''}`}>
       <ControlPanel
         form={form}
         photos={photos}
@@ -314,6 +313,7 @@ export function App() {
         selectedStudentIdx={selectedStudentIdx}
         excelError={excelError}
         wordStatus={wordStatus}
+        importedFlags={importedFlags}
         saveStatus={saveStatus}
         onChangeField={handleChangeField}
         onImportExcel={handleImportExcel}
@@ -334,22 +334,16 @@ export function App() {
         onShare={handleShare}
         onSaveToList={handleSaveToList}
       />
-      <aside className="saved-panel">
-        <MatchStatusPanel
-          students={excelStudents}
-          selectedIndex={selectedStudentIdx}
-          importedFlags={importedFlags}
-          onSelectStudent={handleSelectExcelStudent}
-        />
-        {savedReports.length > 0 && (
+      {savedReports.length > 0 && (
+        <aside className="saved-panel">
           <SavedListPanel
             items={savedReports}
             onToggleDone={handleToggleDone}
             onLoadItem={handleLoadSavedItem}
             onDeleteItem={handleDeleteSavedItem}
           />
-        )}
-      </aside>
+        </aside>
+      )}
     </div>
   );
 }

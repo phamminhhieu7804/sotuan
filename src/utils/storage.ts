@@ -13,7 +13,7 @@ export const DEFAULT_FORM_DATA: ReportFormData = {
   comment: '',
   teacher1: 'Dương Thị Thu Hiền',
   teacher2: 'Huỳnh Thị Kiều Linh',
-  teacher3: 'Nguyễn thị Phương Thúy',
+  teacher3: 'Nguyễn Thị Phương Thúy',
   parentName: '',
   phone: '',
 };

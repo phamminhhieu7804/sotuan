@@ -43,6 +43,21 @@ export function wrapTextLines(
 }
 
 /**
+ * Formats a Vietnamese full name in Title Case (first letter of each word capitalized).
+ */
+export function toVietnameseTitleCase(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  return trimmed
+    .split(/\s+/)
+    .map((word) => {
+      const lower = word.toLocaleLowerCase('vi-VN');
+      return lower.charAt(0).toLocaleUpperCase('vi-VN') + lower.slice(1);
+    })
+    .join(' ');
+}
+
+/**
  * Converts a student name into a safe, clean filename slug.
  */
 export function buildDownloadFilename(studentName: string): string {

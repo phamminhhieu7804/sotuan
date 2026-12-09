@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDownloadFilename, wrapTextLines } from './textWrap';
+import { buildDownloadFilename, toVietnameseTitleCase, wrapTextLines } from './textWrap';
 
 describe('wrapTextLines', () => {
   const fixedCharWidth = (s: string) => s.length * 10;
@@ -28,5 +28,13 @@ describe('buildDownloadFilename', () => {
 
   it('falls back when student name is empty', () => {
     expect(buildDownloadFilename('   ')).toBe('nhan-xet-cuoi-tuan.png');
+  });
+});
+
+describe('toVietnameseTitleCase', () => {
+  it('converts uppercase and lowercase Vietnamese names to Title Case', () => {
+    expect(toVietnameseTitleCase('NGUYỄN MINH TRIẾT')).toBe('Nguyễn Minh Triết');
+    expect(toVietnameseTitleCase('Nguyễn thị Phương Thúy')).toBe('Nguyễn Thị Phương Thúy');
+    expect(toVietnameseTitleCase('  đoàn phúc anh  ')).toBe('Đoàn Phúc Anh');
   });
 });

@@ -606,8 +606,10 @@ body {
 }
 
 .match-panel {
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px;
 }
 
 .match-summary-pill {
@@ -664,7 +666,7 @@ body {
 }
 
 .match-table-wrap {
-  max-height: 240px;
+  max-height: 185px;
   overflow-y: auto;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
