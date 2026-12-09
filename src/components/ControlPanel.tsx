@@ -16,9 +16,12 @@ interface ControlPanelProps {
   excelStudents: ExcelStudentRow[];
   selectedStudentIdx: number | null;
   excelError: string | null;
+  wordStatus: string | null;
   saveStatus: 'idle' | 'saved' | 'error';
   onChangeField: <K extends keyof ReportFormData>(key: K, value: ReportFormData[K]) => void;
   onImportExcel: (file: File) => void;
+  onImportStudentPhotos: (file: File) => void;
+  onImportWord: (file: File) => void;
   onSelectExcelStudent: (index: number) => void;
   onClearExcel: () => void;
   onSaveShared: () => void;
@@ -32,9 +35,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   excelStudents,
   selectedStudentIdx,
   excelError,
+  wordStatus,
   saveStatus,
   onChangeField,
   onImportExcel,
+  onImportStudentPhotos,
+  onImportWord,
   onSelectExcelStudent,
   onClearExcel,
   onSaveShared,
@@ -77,7 +83,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           students={excelStudents}
           selectedIndex={selectedStudentIdx}
           error={excelError}
+          wordStatus={wordStatus}
           onImportFile={onImportExcel}
+          onImportStudentPhotos={onImportStudentPhotos}
+          onImportWord={onImportWord}
           onSelectIndex={onSelectExcelStudent}
           onClearList={onClearExcel}
         />
@@ -95,7 +104,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
         <div className="fields-row">
           <div className="field-group">
-            <label htmlFor="parentName">Họ tên mẹ (Phụ huynh)</label>
+            <label htmlFor="parentName">Họ tên mẹ</label>
             <input
               id="parentName"
               type="text"

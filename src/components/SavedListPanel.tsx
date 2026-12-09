@@ -1,46 +1,30 @@
 import React from 'react';
-import { ExternalLink, FileText, Pencil, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import type { SavedStudentReport } from '../types/report';
 import { buildZaloUrl, normalizeZaloPhone } from '../utils/excelParser';
 
 interface SavedListPanelProps {
   items: SavedStudentReport[];
-  isExportingWord: boolean;
   onToggleDone: (id: string) => void;
   onLoadItem: (item: SavedStudentReport) => void;
   onDeleteItem: (id: string) => void;
-  onExportWord: () => void;
 }
 
 export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   items,
-  isExportingWord,
   onToggleDone,
   onLoadItem,
   onDeleteItem,
-  onExportWord,
 }) => {
   const doneCount = items.filter((item) => item.done).length;
 
   return (
-    <aside className="saved-panel">
+    <section className="saved-section">
       <div className="saved-panel-header">
-        <div>
-          <h2>Danh sách đã lưu ({items.length})</h2>
-          <span className="done-counter">
-            Đã làm: {doneCount}/{items.length}
-          </span>
-        </div>
-        <button
-          type="button"
-          className="btn-export-word"
-          disabled={isExportingWord}
-          onClick={onExportWord}
-          title="Xuất tổng hợp ra file Word để quản lý duyệt"
-        >
-          <FileText size={14} />
-          {isExportingWord ? 'Đang xuất...' : 'Xuất Word'}
-        </button>
+        <h2>Danh sách đã lưu ({items.length})</h2>
+        <span className="done-counter">
+          Đã làm: {doneCount}/{items.length}
+        </span>
       </div>
 
       <div className="saved-list">
@@ -105,6 +89,6 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
           );
         })}
       </div>
-    </aside>
+    </section>
   );
 };

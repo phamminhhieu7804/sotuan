@@ -11,9 +11,9 @@ export const DEFAULT_FORM_DATA: ReportFormData = {
   fromDate: '',
   toDate: '',
   comment: '',
-  teacher1: '',
-  teacher2: '',
-  teacher3: '',
+  teacher1: 'Dương Thị Thu Hiền',
+  teacher2: 'Huỳnh Thị Kiều Linh',
+  teacher3: 'Nguyễn thị Phương Thúy',
   parentName: '',
   phone: '',
 };
@@ -76,9 +76,9 @@ export function applySharedToForm(
     className: shared.className ?? '',
     week: shared.week ?? '',
     comment: shared.comment ?? '',
-    teacher1: shared.teacher1 ?? '',
-    teacher2: shared.teacher2 ?? '',
-    teacher3: shared.teacher3 ?? '',
+    teacher1: shared.teacher1 || DEFAULT_FORM_DATA.teacher1,
+    teacher2: shared.teacher2 || DEFAULT_FORM_DATA.teacher2,
+    teacher3: shared.teacher3 || DEFAULT_FORM_DATA.teacher3,
     parentName: shared.parentName ?? '',
   };
 }

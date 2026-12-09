@@ -20,7 +20,7 @@ body {
 }
 
 .app-layout.with-saved-panel {
-  grid-template-columns: 350px 1fr 270px;
+  grid-template-columns: 350px 1fr 300px;
 }
 
 .control-panel {
@@ -202,23 +202,70 @@ body {
   border: 1px dashed #93c5fd;
 }
 
-.btn-excel {
-  display: inline-flex;
+.import-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.import-excel-row {
+  display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
+}
+
+.btn-full {
+  flex: 1;
+  justify-content: center;
+  padding: 7px 10px !important;
+  font-size: 12.5px !important;
+}
+
+.btn-excel,
+.btn-student-info,
+.btn-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 7px;
   border: none;
   border-radius: 6px;
-  background: #16a34a;
   color: #fff;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
 }
 
+.btn-excel {
+  background: #16a34a;
+}
+
 .btn-excel:hover {
   background: #15803d;
+}
+
+.btn-student-info {
+  background: #7c3aed;
+}
+
+.btn-student-info:hover {
+  background: #6d28d9;
+}
+
+.btn-word {
+  background: #2563eb;
+}
+
+.btn-word:hover {
+  background: #1d4ed8;
+}
+
+.word-status-note {
+  margin: 0;
+  font-size: 12px;
+  color: #0369a1;
+  font-weight: 600;
 }
 
 .excel-nav {
@@ -437,6 +484,7 @@ body {
   background: #d1fae5;
   padding: 3px 8px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 
 .btn-export-word {
@@ -548,6 +596,140 @@ body {
 .saved-no-phone {
   color: #94a3b8;
   font-size: 12px;
+}
+
+.saved-section,
+.match-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.match-panel {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.match-summary-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #1e40af;
+  background: #dbeafe;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.file-badges-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.file-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.file-badge.ok {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.match-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.filter-chip {
+  padding: 5px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+
+.filter-chip.active {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+}
+
+.match-table-wrap {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.match-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.match-table th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  text-align: left;
+  padding: 5px 6px;
+  font-size: 11px;
+  color: #475569;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.match-table th:not(:first-child),
+.match-table td:not(:first-child) {
+  text-align: center;
+  width: 30px;
+}
+
+.match-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+
+.match-table tr:hover td {
+  background: #f8fafc;
+}
+
+.match-table tr.selected td {
+  background: #eff6ff;
+  font-weight: 700;
+}
+
+.match-name {
+  max-width: 135px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.match-empty {
+  text-align: center;
+  color: #64748b;
+  padding: 12px;
+}
+
+.status-ok {
+  color: #16a34a;
+  display: inline-flex;
+}
+
+.status-miss {
+  color: #dc2626;
+  display: inline-flex;
 }
 
 .preview-stage-wrapper {

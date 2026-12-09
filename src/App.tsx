@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ControlPanel } from './components/ControlPanel';
+import { MatchStatusPanel } from './components/MatchStatusPanel';
 import { ReportPreview } from './components/ReportPreview';
 import { SavedListPanel } from './components/SavedListPanel';
 import { DEFAULT_CLASS_STUDENTS } from './data/defaultStudents';
@@ -11,7 +12,6 @@ import type {
   SavedStudentReport,
 } from './types/report';
 import { copyReportImageToClipboard, shareReportImage } from './utils/canvasExport';
-import { exportSavedReportsToWord } from './utils/wordExport';
 import { buildZaloUrl, parseExcelFile } from './utils/excelParser';
 import { readAndResizeImage } from './utils/imageLoader';
 import {
@@ -24,6 +24,11 @@ import {
   saveSharedInfo,
 } from './utils/storage';
 import { getSchoolWeekDates } from './utils/weekDates';
+import {
+  mergeStudentRecords,
+  parseWordFile,
+  parseWordStudentPhotosFile,
+} from './utils/wordParser';
 
 export function App() {
   const [form, setForm] = useState<ReportFormData>(() => {
@@ -47,6 +52,12 @@ export function App() {
   const [excelStudents, setExcelStudents] = useState<ExcelStudentRow[]>(DEFAULT_CLASS_STUDENTS);
   const [selectedStudentIdx, setSelectedStudentIdx] = useState<number | null>(0);
   const [excelError, setExcelError] = useState<string | null>(null);
+  const [wordStatus, setWordStatus] = useState<string | null>(null);
+  const [importedFlags, setImportedFlags] = useState({
+    excel: true,
+    photos: false,
+    comments: false,
+  });
   const [studentDrafts, setStudentDrafts] = useState<
     Record<number, { comment: string; avatar?: string }>
   >({});
@@ -54,7 +65,6 @@ export function App() {
 
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const [isExporting, setIsExporting] = useState(false);
-  const [isExportingWord, setIsExportingWord] = useState(false);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
 
   const handleChangeField = <K extends keyof ReportFormData>(
@@ -64,26 +74,89 @@ export function App() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
+  const applyStudentRow = (row: ExcelStudentRow, draft?: { comment: string; avatar?: string }) => {
+    setForm((prev) => ({
+      ...prev,
+      studentName: row.studentName,
+      parentName: row.parentName,
+      phone: row.phone ?? '',
+      comment: draft?.comment ?? row.comment ?? prev.comment,
+    }));
+    setPhotos((prev) => {
+      const next = { ...prev };
+      const nextAvatar = draft?.avatar ?? row.avatar;
+      if (nextAvatar) next.avatar = nextAvatar;
+      else delete next.avatar;
+      return next;
+    });
+  };
+
   const handleImportExcel = async (file: File) => {
     setExcelError(null);
+    setWordStatus(null);
     try {
       const rows = await parseExcelFile(file);
       if (rows.length === 0) {
         setExcelError('File Excel không có dữ liệu học sinh.');
         return;
       }
-      setExcelStudents(rows);
+      const { merged } = mergeStudentRecords(rows, excelStudents);
+      setExcelStudents(merged);
       setStudentDrafts({});
       setSelectedStudentIdx(0);
-      setForm((prev) => ({
-        ...prev,
-        studentName: rows[0].studentName,
-        parentName: rows[0].parentName,
-        phone: rows[0].phone ?? '',
-        comment: rows[0].comment ?? prev.comment,
-      }));
+      setImportedFlags((prev) => ({ ...prev, excel: true }));
+      applyStudentRow(merged[0]);
+      setWordStatus(`Đã nhập ${rows.length} bé từ Excel và đồng bộ danh sách!`);
     } catch (err) {
       setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Excel.');
+    }
+  };
+
+  const handleImportStudentPhotos = async (file: File) => {
+    setExcelError(null);
+    setWordStatus(null);
+    try {
+      const photoRows = await parseWordStudentPhotosFile(file);
+      const { merged, matchedCount, missingCount } = mergeStudentRecords(
+        photoRows,
+        excelStudents,
+      );
+      setExcelStudents(merged);
+      setStudentDrafts({});
+      setSelectedStudentIdx(0);
+      setImportedFlags((prev) => ({ ...prev, photos: true }));
+      applyStudentRow(merged[0]);
+      setWordStatus(
+        missingCount > 0
+          ? `Đã nhập ${photoRows.length} ảnh bé (khớp ${matchedCount} bé, ${missingCount} bé thiếu tên mẹ/SĐT cần bổ sung sau).`
+          : `Đã nhập ${photoRows.length} ảnh bé và khớp đủ ${matchedCount} bé!`,
+      );
+    } catch (err) {
+      setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Word thông tin bé.');
+    }
+  };
+
+  const handleImportWord = async (file: File) => {
+    setExcelError(null);
+    setWordStatus(null);
+    try {
+      const wordRows = await parseWordFile(file);
+      const { merged, matchedCount, missingCount } = mergeStudentRecords(
+        wordRows,
+        excelStudents,
+      );
+      setExcelStudents(merged);
+      setStudentDrafts({});
+      setSelectedStudentIdx(0);
+      setImportedFlags((prev) => ({ ...prev, comments: true }));
+      applyStudentRow(merged[0]);
+      setWordStatus(
+        missingCount > 0
+          ? `Đã nhập ${wordRows.length} nhận xét tuần (khớp ${matchedCount} bé, ${missingCount} bé thiếu tên mẹ/SĐT cần bổ sung sau).`
+          : `Đã nhập ${wordRows.length} nhận xét tuần và khớp đủ ${matchedCount} bé!`,
+      );
+    } catch (err) {
+      setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Word nhận xét.');
     }
   };
 
@@ -99,19 +172,7 @@ export function App() {
     const row = excelStudents[nextIdx];
     const savedDraft = studentDrafts[nextIdx];
     setSelectedStudentIdx(nextIdx);
-    setForm((prev) => ({
-      ...prev,
-      studentName: row.studentName,
-      parentName: row.parentName,
-      phone: row.phone ?? '',
-      comment: savedDraft?.comment ?? row.comment ?? prev.comment,
-    }));
-    setPhotos((prev) => {
-      const next = { ...prev };
-      if (savedDraft?.avatar) next.avatar = savedDraft.avatar;
-      else delete next.avatar;
-      return next;
-    });
+    applyStudentRow(row, savedDraft);
   };
 
   const handleClearExcel = () => {
@@ -119,6 +180,8 @@ export function App() {
     setSelectedStudentIdx(null);
     setStudentDrafts({});
     setExcelError(null);
+    setWordStatus(null);
+    setImportedFlags({ excel: false, photos: false, comments: false });
   };
 
   const handleSelectPhoto = async (slotId: PhotoSlotId, file: File) => {
@@ -151,19 +214,7 @@ export function App() {
       const row = excelStudents[nextIdx];
       const savedDraft = studentDrafts[nextIdx];
       setSelectedStudentIdx(nextIdx);
-      setForm((prev) => ({
-        ...prev,
-        studentName: row.studentName,
-        parentName: row.parentName,
-        phone: row.phone ?? '',
-        comment: savedDraft?.comment ?? row.comment ?? prev.comment,
-      }));
-      setPhotos((prev) => {
-        const next = { ...prev };
-        if (savedDraft?.avatar) next.avatar = savedDraft.avatar;
-        else delete next.avatar;
-        return next;
-      });
+      applyStudentRow(row, savedDraft);
       return;
     }
 
@@ -222,15 +273,6 @@ export function App() {
     });
   };
 
-  const handleExportWord = async () => {
-    setIsExportingWord(true);
-    try {
-      await exportSavedReportsToWord(savedReports);
-    } finally {
-      setIsExportingWord(false);
-    }
-  };
-
   const handleShare = async () => {
     const currentForm = { ...form };
     const currentPhotos = { ...photos };
@@ -264,16 +306,19 @@ export function App() {
   };
 
   return (
-    <div className={`app-layout ${savedReports.length > 0 ? 'with-saved-panel' : ''}`}>
+    <div className="app-layout with-saved-panel">
       <ControlPanel
         form={form}
         photos={photos}
         excelStudents={excelStudents}
         selectedStudentIdx={selectedStudentIdx}
         excelError={excelError}
+        wordStatus={wordStatus}
         saveStatus={saveStatus}
         onChangeField={handleChangeField}
         onImportExcel={handleImportExcel}
+        onImportStudentPhotos={handleImportStudentPhotos}
+        onImportWord={handleImportWord}
         onSelectExcelStudent={handleSelectExcelStudent}
         onClearExcel={handleClearExcel}
         onSaveShared={handleSaveShared}
@@ -289,16 +334,22 @@ export function App() {
         onShare={handleShare}
         onSaveToList={handleSaveToList}
       />
-      {savedReports.length > 0 && (
-        <SavedListPanel
-          items={savedReports}
-          isExportingWord={isExportingWord}
-          onToggleDone={handleToggleDone}
-          onLoadItem={handleLoadSavedItem}
-          onDeleteItem={handleDeleteSavedItem}
-          onExportWord={handleExportWord}
+      <aside className="saved-panel">
+        <MatchStatusPanel
+          students={excelStudents}
+          selectedIndex={selectedStudentIdx}
+          importedFlags={importedFlags}
+          onSelectStudent={handleSelectExcelStudent}
         />
-      )}
+        {savedReports.length > 0 && (
+          <SavedListPanel
+            items={savedReports}
+            onToggleDone={handleToggleDone}
+            onLoadItem={handleLoadSavedItem}
+            onDeleteItem={handleDeleteSavedItem}
+          />
+        )}
+      </aside>
     </div>
   );
 }

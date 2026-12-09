@@ -48,6 +48,7 @@ export interface ExcelStudentRow {
   parentName: string;
   phone?: string;
   comment?: string;
+  avatar?: string;
 }
 
 export interface ReportFormData {
@@ -101,9 +102,9 @@ const SHARED_LAYOUT: TemplateLayout = {
     week: { x: 316, y: 211, maxWidth: 74, fontSize: 16 },
     fromDate: { x: 498, y: 211, maxWidth: 112, fontSize: 16 },
     toDate: { x: 698, y: 211, maxWidth: 118, fontSize: 16 },
-    teacher1: { x: 318, y: 665, maxWidth: 198, fontSize: 16 },
-    teacher2: { x: 546, y: 665, maxWidth: 198, fontSize: 16 },
-    teacher3: { x: 775, y: 665, maxWidth: 185, fontSize: 16 },
+    teacher1: { x: 318, y: 665, maxWidth: 198, fontSize: 15 },
+    teacher2: { x: 546, y: 665, maxWidth: 198, fontSize: 15 },
+    teacher3: { x: 775, y: 665, maxWidth: 185, fontSize: 15 },
   },
 };
 
