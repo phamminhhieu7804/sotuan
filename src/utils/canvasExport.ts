@@ -51,14 +51,14 @@ function drawRoundedCoverImage(
 
 function drawFittedField(
   ctx: CanvasRenderingContext2D,
-  text: string,
+  text: string | undefined,
   x: number,
   y: number,
   maxWidth: number,
   fontSize: number,
   bold = false,
 ): void {
-  const value = text.trim();
+  const value = (text ?? '').trim();
   if (!value) return;
   ctx.font = `${bold ? '700' : '600'} ${fontSize}px ${FONT_FAMILY}`;
   ctx.fillStyle = TEXT_COLOR;
@@ -94,18 +94,20 @@ async function renderReportCanvas(
   }
 
   const f = layout.fields;
+  const legacyTeacher = (form as unknown as { teacherName?: string }).teacherName;
   drawFittedField(ctx, form.studentName, f.studentName.x, f.studentName.y, f.studentName.maxWidth, f.studentName.fontSize, true);
   drawFittedField(ctx, form.className, f.className.x, f.className.y, f.className.maxWidth, f.className.fontSize);
   drawFittedField(ctx, form.week, f.week.x, f.week.y, f.week.maxWidth, f.week.fontSize);
   drawFittedField(ctx, form.fromDate, f.fromDate.x, f.fromDate.y, f.fromDate.maxWidth, f.fromDate.fontSize);
   drawFittedField(ctx, form.toDate, f.toDate.x, f.toDate.y, f.toDate.maxWidth, f.toDate.fontSize);
-  drawFittedField(ctx, form.teacherName, f.teacherName.x, f.teacherName.y, f.teacherName.maxWidth, f.teacherName.fontSize);
-  drawFittedField(ctx, form.parentName, f.parentName.x, f.parentName.y, f.parentName.maxWidth, f.parentName.fontSize);
+  drawFittedField(ctx, form.teacher1 ?? legacyTeacher, f.teacher1.x, f.teacher1.y, f.teacher1.maxWidth, f.teacher1.fontSize);
+  drawFittedField(ctx, form.teacher2, f.teacher2.x, f.teacher2.y, f.teacher2.maxWidth, f.teacher2.fontSize);
+  drawFittedField(ctx, form.teacher3, f.teacher3.x, f.teacher3.y, f.teacher3.maxWidth, f.teacher3.fontSize);
 
   ctx.font = `600 ${layout.commentBox.fontSize}px ${FONT_FAMILY}`;
   ctx.fillStyle = TEXT_COLOR;
   const lines = wrapTextLines(
-    form.comment,
+    form.comment ?? '',
     layout.commentBox.maxWidth,
     layout.ruledLinesY.length,
     (str) => ctx.measureText(str).width,
@@ -124,6 +126,19 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
       else reject(new Error('Không thể tạo tệp ảnh PNG.'));
     }, 'image/png');
   });
+}
+
+/**
+ * Renders a report card to PNG bytes (used for Word document export).
+ */
+export async function renderReportPngBytes(
+  form: ReportFormData,
+  photos: PhotoMap,
+): Promise<Uint8Array> {
+  const canvas = await renderReportCanvas(form, photos);
+  const blob = await canvasToPngBlob(canvas);
+  const buffer = await blob.arrayBuffer();
+  return new Uint8Array(buffer);
 }
 
 /**

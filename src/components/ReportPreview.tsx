@@ -150,8 +150,9 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
             <OverlayText text={form.week} pos={layout.fields.week} />
             <OverlayText text={form.fromDate} pos={layout.fields.fromDate} />
             <OverlayText text={form.toDate} pos={layout.fields.toDate} />
-            <OverlayText text={form.teacherName} pos={layout.fields.teacherName} />
-            <OverlayText text={form.parentName} pos={layout.fields.parentName} />
+            <OverlayText text={form.teacher1} pos={layout.fields.teacher1} />
+            <OverlayText text={form.teacher2} pos={layout.fields.teacher2} />
+            <OverlayText text={form.teacher3} pos={layout.fields.teacher3} />
 
             {commentLines.map((line, idx) => (
               <div

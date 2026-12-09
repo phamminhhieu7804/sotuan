@@ -11,7 +11,9 @@ export const DEFAULT_FORM_DATA: ReportFormData = {
   fromDate: '',
   toDate: '',
   comment: '',
-  teacherName: '',
+  teacher1: '',
+  teacher2: '',
+  teacher3: '',
   parentName: '',
   phone: '',
 };
@@ -29,7 +31,9 @@ export function extractSharedData(
     fromDate: form.fromDate,
     toDate: form.toDate,
     comment: form.comment,
-    teacherName: form.teacherName,
+    teacher1: form.teacher1,
+    teacher2: form.teacher2,
+    teacher3: form.teacher3,
     parentName: form.parentName,
   };
 }
@@ -72,7 +76,9 @@ export function applySharedToForm(
     className: shared.className ?? '',
     week: shared.week ?? '',
     comment: shared.comment ?? '',
-    teacherName: shared.teacherName ?? '',
+    teacher1: shared.teacher1 ?? '',
+    teacher2: shared.teacher2 ?? '',
+    teacher3: shared.teacher3 ?? '',
     parentName: shared.parentName ?? '',
   };
 }

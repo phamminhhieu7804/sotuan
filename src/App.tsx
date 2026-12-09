@@ -11,6 +11,7 @@ import type {
   SavedStudentReport,
 } from './types/report';
 import { copyReportImageToClipboard, shareReportImage } from './utils/canvasExport';
+import { exportSavedReportsToWord } from './utils/wordExport';
 import { buildZaloUrl, parseExcelFile } from './utils/excelParser';
 import { readAndResizeImage } from './utils/imageLoader';
 import {
@@ -53,6 +54,7 @@ export function App() {
 
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingWord, setIsExportingWord] = useState(false);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
 
   const handleChangeField = <K extends keyof ReportFormData>(
@@ -220,6 +222,15 @@ export function App() {
     });
   };
 
+  const handleExportWord = async () => {
+    setIsExportingWord(true);
+    try {
+      await exportSavedReportsToWord(savedReports);
+    } finally {
+      setIsExportingWord(false);
+    }
+  };
+
   const handleShare = async () => {
     const currentForm = { ...form };
     const currentPhotos = { ...photos };
@@ -281,9 +292,11 @@ export function App() {
       {savedReports.length > 0 && (
         <SavedListPanel
           items={savedReports}
+          isExportingWord={isExportingWord}
           onToggleDone={handleToggleDone}
           onLoadItem={handleLoadSavedItem}
           onDeleteItem={handleDeleteSavedItem}
+          onExportWord={handleExportWord}
         />
       )}
     </div>

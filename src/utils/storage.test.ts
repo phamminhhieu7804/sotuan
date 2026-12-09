@@ -24,7 +24,9 @@ describe('shared template storage', () => {
       fromDate: '01/12/2026',
       toDate: '05/12/2026',
       comment: 'Con ngoan, lễ phép',
-      teacherName: 'Cô Hoa',
+      teacher1: 'Cô Hoa',
+      teacher2: 'Cô Lan',
+      teacher3: 'Cô Mai',
       parentName: 'Mẹ Lan',
     };
 
@@ -40,6 +42,8 @@ describe('shared template storage', () => {
     );
     expect(nextForm.studentName).toBe('Bé Tự Nhập');
     expect(nextForm.className).toBe('Mầm 2');
-    expect(nextForm.teacherName).toBe('Cô Hoa');
+    expect(nextForm.teacher1).toBe('Cô Hoa');
+    expect(nextForm.teacher2).toBe('Cô Lan');
+    expect(nextForm.teacher3).toBe('Cô Mai');
   });
 });

@@ -429,12 +429,39 @@ body {
 }
 
 .done-counter {
+  display: inline-block;
+  margin-top: 4px;
   font-size: 12px;
   font-weight: 700;
   color: #059669;
   background: #d1fae5;
   padding: 3px 8px;
   border-radius: 999px;
+}
+
+.btn-export-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-export-word:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.btn-export-word:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .saved-list {

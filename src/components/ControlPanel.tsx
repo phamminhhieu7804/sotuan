@@ -177,14 +177,37 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div className="field-group">
-          <label htmlFor="teacherName">Giáo viên</label>
+          <label htmlFor="teacher1">Giáo viên 1</label>
           <input
-            id="teacherName"
+            id="teacher1"
             type="text"
             placeholder=""
-            value={form.teacherName}
-            onChange={(e) => onChangeField('teacherName', e.target.value)}
+            value={form.teacher1}
+            onChange={(e) => onChangeField('teacher1', e.target.value)}
           />
+        </div>
+
+        <div className="fields-row">
+          <div className="field-group">
+            <label htmlFor="teacher2">Giáo viên 2</label>
+            <input
+              id="teacher2"
+              type="text"
+              placeholder=""
+              value={form.teacher2}
+              onChange={(e) => onChangeField('teacher2', e.target.value)}
+            />
+          </div>
+          <div className="field-group">
+            <label htmlFor="teacher3">Giáo viên 3</label>
+            <input
+              id="teacher3"
+              type="text"
+              placeholder=""
+              value={form.teacher3}
+              onChange={(e) => onChangeField('teacher3', e.target.value)}
+            />
+          </div>
         </div>
 
         <button type="button" className="btn-save-shared" onClick={onSaveShared}>
