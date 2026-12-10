@@ -7,7 +7,7 @@ import {
   type ReportFormData,
 } from '../types/report';
 import { toVietnameseTitleCase, wrapTextLines } from '../utils/textWrap';
-import { formatPillDateRange } from '../utils/weekDates';
+import { splitDateParts } from '../utils/weekDates';
 
 interface ReportPreviewProps {
   form: ReportFormData;
@@ -62,8 +62,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   const commentLines = getCommentLines();
   const avatarSlot = layout.avatarSlot;
   const avatarSrc = photos.avatar;
-  const dateText = formatPillDateRange(form.fromDate, form.toDate);
-  const pill = layout.datePill;
+  const dateParts = splitDateParts(form.fromDate, form.toDate);
 
   return (
     <main className="preview-area">
@@ -155,20 +154,10 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
               center
             />
 
-            {dateText && (
-              <div
-                className="date-pill-overlay"
-                style={{
-                  left: pill.x,
-                  top: pill.y,
-                  width: pill.w,
-                  height: pill.h,
-                  fontSize: pill.fontSize,
-                }}
-              >
-                {dateText}
-              </div>
-            )}
+            <OverlayText text={dateParts.fromDay} pos={layout.dateSlots.fromDay} bold center />
+            <OverlayText text={dateParts.toDay} pos={layout.dateSlots.toDay} bold center />
+            <OverlayText text={dateParts.month} pos={layout.dateSlots.month} bold center />
+            <OverlayText text={dateParts.year} pos={layout.dateSlots.year} bold center />
 
             <OverlayText text={toVietnameseTitleCase(form.teacher1)} pos={layout.fields.teacher1} />
             <OverlayText text={toVietnameseTitleCase(form.teacher2)} pos={layout.fields.teacher2} />

@@ -47,3 +47,24 @@ export function formatPillDateRange(fromDate: string, toDate: string): string {
   }
   return [from, to].filter(Boolean).join(' - ');
 }
+
+/**
+ * Extracts day1, day2, month, year parts from DD/MM/YYYY start/end dates
+ * so each number can sit above its dotted segment.
+ */
+export function splitDateParts(
+  fromDate: string,
+  toDate: string,
+): { fromDay: string; toDay: string; month: string; year: string } {
+  const mFrom = fromDate.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const mTo = toDate.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!mFrom && !mTo) {
+    return { fromDay: '', toDay: '', month: '', year: '' };
+  }
+  return {
+    fromDay: mFrom ? mFrom[1].padStart(2, '0') : '',
+    toDay: mTo ? mTo[1].padStart(2, '0') : '',
+    month: (mTo?.[2] ?? mFrom?.[2] ?? '').padStart(2, '0'),
+    year: mTo?.[3] ?? mFrom?.[3] ?? '',
+  };
+}

@@ -25,14 +25,11 @@ export interface TemplateLayout {
   width: number;
   height: number;
   avatarSlot: PhotoSlotConfig;
-  datePill: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    textX: number;
-    textY: number;
-    fontSize: number;
+  dateSlots: {
+    fromDay: FieldPosition;
+    toDay: FieldPosition;
+    month: FieldPosition;
+    year: FieldPosition;
   };
   ruledLinesY: number[];
   commentBox: {
@@ -95,11 +92,10 @@ export interface SharedTemplateData {
   parentName: string;
 }
 
-const SHARED_LAYOUT: TemplateLayout = {
+const SHARED_BASE = {
   width: 1024,
   height: 724,
-  avatarSlot: { id: 'avatar', label: 'Ảnh đại diện bé', x: 49, y: 36, w: 145, h: 198, radius: 10 },
-  datePill: { x: 350, y: 162, w: 325, h: 46, textX: 512, textY: 193, fontSize: 21 },
+  avatarSlot: { id: 'avatar' as const, label: 'Ảnh đại diện bé', x: 49, y: 36, w: 145, h: 198, radius: 10 },
   ruledLinesY: [350, 383, 415, 448, 481, 514, 547, 580, 612],
   commentBox: { x: 96, maxWidth: 830, fontSize: 17 },
   fields: {
@@ -111,6 +107,22 @@ const SHARED_LAYOUT: TemplateLayout = {
 };
 
 export const TEMPLATE_LAYOUTS: Record<TemplateTheme, TemplateLayout> = {
-  boy: SHARED_LAYOUT,
-  girl: SHARED_LAYOUT,
+  boy: {
+    ...SHARED_BASE,
+    dateSlots: {
+      fromDay: { x: 418.5, y: 188, maxWidth: 38, fontSize: 18 },
+      toDay: { x: 482.5, y: 188, maxWidth: 38, fontSize: 18 },
+      month: { x: 543.5, y: 188, maxWidth: 38, fontSize: 18 },
+      year: { x: 604, y: 188, maxWidth: 44, fontSize: 18 },
+    },
+  },
+  girl: {
+    ...SHARED_BASE,
+    dateSlots: {
+      fromDay: { x: 380.5, y: 195, maxWidth: 50, fontSize: 18 },
+      toDay: { x: 470.5, y: 195, maxWidth: 50, fontSize: 18 },
+      month: { x: 556.5, y: 195, maxWidth: 50, fontSize: 18 },
+      year: { x: 642.5, y: 195, maxWidth: 52, fontSize: 18 },
+    },
+  },
 };

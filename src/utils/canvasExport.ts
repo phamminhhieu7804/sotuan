@@ -5,7 +5,7 @@ import {
   type ReportFormData,
 } from '../types/report';
 import { buildDownloadFilename, toVietnameseTitleCase, wrapTextLines } from './textWrap';
-import { formatPillDateRange } from './weekDates';
+import { splitDateParts } from './weekDates';
 
 const EXPORT_SCALE = 2;
 const TEXT_COLOR = '#3a2e28';
@@ -101,15 +101,12 @@ async function renderReportCanvas(
   const legacyTeacher = (form as unknown as { teacherName?: string }).teacherName;
   drawFittedField(ctx, toVietnameseTitleCase(form.studentName ?? ''), f.studentName.x, f.studentName.y, f.studentName.maxWidth, f.studentName.fontSize, true, 'center');
 
-  const dateText = formatPillDateRange(form.fromDate ?? '', form.toDate ?? '');
-  if (dateText) {
-    const p = layout.datePill;
-    ctx.fillStyle = '#fffbef';
-    ctx.beginPath();
-    ctx.roundRect(p.x, p.y, p.w, p.h, 10);
-    ctx.fill();
-    drawFittedField(ctx, dateText, p.textX, p.textY, p.w - 20, p.fontSize, true, 'center');
-  }
+  const dateParts = splitDateParts(form.fromDate ?? '', form.toDate ?? '');
+  const ds = layout.dateSlots;
+  drawFittedField(ctx, dateParts.fromDay, ds.fromDay.x, ds.fromDay.y, ds.fromDay.maxWidth, ds.fromDay.fontSize, true, 'center');
+  drawFittedField(ctx, dateParts.toDay, ds.toDay.x, ds.toDay.y, ds.toDay.maxWidth, ds.toDay.fontSize, true, 'center');
+  drawFittedField(ctx, dateParts.month, ds.month.x, ds.month.y, ds.month.maxWidth, ds.month.fontSize, true, 'center');
+  drawFittedField(ctx, dateParts.year, ds.year.x, ds.year.y, ds.year.maxWidth, ds.year.fontSize, true, 'center');
 
   drawFittedField(ctx, toVietnameseTitleCase((form.teacher1 ?? legacyTeacher) ?? ''), f.teacher1.x, f.teacher1.y, f.teacher1.maxWidth, f.teacher1.fontSize);
   drawFittedField(ctx, toVietnameseTitleCase(form.teacher2 ?? ''), f.teacher2.x, f.teacher2.y, f.teacher2.maxWidth, f.teacher2.fontSize);
