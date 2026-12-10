@@ -9,6 +9,7 @@ interface SavedListPanelProps {
   onToggleDone: (id: string) => void;
   onLoadItem: (item: SavedStudentReport) => void;
   onDeleteItem: (id: string) => void;
+  onShareItem: (item: SavedStudentReport) => void;
 }
 
 export const SavedListPanel: React.FC<SavedListPanelProps> = ({
@@ -16,6 +17,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   onToggleDone,
   onLoadItem,
   onDeleteItem,
+  onShareItem,
 }) => {
   const doneCount = items.filter((item) => item.done).length;
 
@@ -80,16 +82,15 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                   Phụ huynh: <strong>{item.parentName || 'Chưa có'}</strong>
                 </div>
                 {zaloUrl ? (
-                  <a
-                    href={zaloUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="zalo-link"
-                    title="Mở Zalo phụ huynh"
+                  <button
+                    type="button"
+                    className="zalo-link zalo-action-btn"
+                    onClick={() => onShareItem(item)}
+                    title="Mở chat Zalo và sao chép ảnh phiếu để gửi"
                   >
                     <span>Zalo: {displayPhone}</span>
                     <ExternalLink size={12} />
-                  </a>
+                  </button>
                 ) : (
                   <span className="saved-no-phone">Chưa có SĐT Zalo</span>
                 )}

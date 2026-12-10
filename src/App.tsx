@@ -272,51 +272,68 @@ export function App() {
     });
   };
 
-  const handleShare = async () => {
-    const currentForm = { ...form };
-    const currentPhotos = { ...photos };
-    const zaloUrl = buildZaloUrl(currentForm.phone);
+  const executeShare = async (
+    targetForm: ReportFormData,
+    targetPhotos: PhotoMap,
+  ): Promise<boolean> => {
+    const zaloUrl = buildZaloUrl(targetForm.phone);
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
     setIsExporting(true);
     try {
       if (isMobile) {
-        const result = await shareReportImage(currentForm, currentPhotos);
+        const result = await shareReportImage(targetForm, targetPhotos);
         if (result === 'shared') {
-          setShareMessage(`Đã chia sẻ phiếu của bé ${currentForm.studentName}!`);
-          upsertSavedReport(true);
-          advanceToNextStudent(currentForm.comment);
+          setShareMessage(`Đã chia sẻ phiếu của bé ${targetForm.studentName}!`);
           window.setTimeout(() => setShareMessage(null), 5000);
-          return;
+          return true;
         }
       }
 
       if (zaloUrl) {
         window.open(zaloUrl, '_blank', 'noopener,noreferrer');
-        const copied = await copyReportImageToClipboard(currentForm, currentPhotos);
+        const copied = await copyReportImageToClipboard(targetForm, targetPhotos);
         if (!copied) {
-          await downloadReportPng(currentForm, currentPhotos);
+          await downloadReportPng(targetForm, targetPhotos);
         }
         setShareMessage(
           copied
-            ? `Đã mở chat Zalo (${currentForm.phone}) và sao chép ảnh phiếu — bấm Ctrl+V trong khung chat Zalo để gửi!`
-            : `Đã mở chat Zalo (${currentForm.phone}) và tải ảnh phiếu về máy — kéo ảnh vào khung chat Zalo để gửi!`,
+            ? `Đã mở chat Zalo (${targetForm.phone}) và sao chép ảnh phiếu — bấm Ctrl+V trong khung chat Zalo để gửi!`
+            : `Đã mở chat Zalo (${targetForm.phone}) và tải ảnh phiếu về máy — kéo ảnh vào khung chat Zalo để gửi!`,
         );
       } else {
-        const result = await shareReportImage(currentForm, currentPhotos);
+        const result = await shareReportImage(targetForm, targetPhotos);
         if (result === 'copied') {
           setShareMessage('Đã sao chép ảnh phiếu! Bấm Ctrl+V vào Zalo để gửi.');
         } else {
-          await downloadReportPng(currentForm, currentPhotos);
+          await downloadReportPng(targetForm, targetPhotos);
           setShareMessage('Đã tải ảnh phiếu về máy để bạn gửi qua Zalo.');
         }
       }
-      upsertSavedReport(true);
-      advanceToNextStudent(currentForm.comment);
       window.setTimeout(() => setShareMessage(null), 6000);
+      return true;
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const handleShare = async () => {
+    const currentForm = { ...form };
+    const currentPhotos = { ...photos };
+    await executeShare(currentForm, currentPhotos);
+    upsertSavedReport(true);
+    advanceToNextStudent(currentForm.comment);
+  };
+
+  const handleShareSavedItem = async (item: SavedStudentReport) => {
+    await executeShare(item.form, item.photos);
+    setSavedReports((prev) => {
+      const next = prev.map((entry) =>
+        entry.id === item.id ? { ...entry, done: true } : entry,
+      );
+      saveSavedReports(next);
+      return next;
+    });
   };
 
   return (
@@ -356,6 +373,7 @@ export function App() {
             onToggleDone={handleToggleDone}
             onLoadItem={handleLoadSavedItem}
             onDeleteItem={handleDeleteSavedItem}
+            onShareItem={handleShareSavedItem}
           />
         </aside>
       )}
