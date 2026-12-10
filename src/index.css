@@ -814,6 +814,18 @@ body {
   line-height: 1;
 }
 
+.date-pill-overlay {
+  position: absolute;
+  background: #fffbef;
+  color: #3a2e28;
+  font-weight: 700;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 @media (max-width: 960px) {
   .app-layout,
   .app-layout.with-saved-panel {

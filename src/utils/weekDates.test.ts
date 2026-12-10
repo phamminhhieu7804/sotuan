@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSchoolWeekDates } from './weekDates';
+import { formatPillDateRange, getSchoolWeekDates } from './weekDates';
 
 describe('getSchoolWeekDates', () => {
   it('calculates Monday to Friday for a mid-week date', () => {
@@ -18,5 +18,9 @@ describe('getSchoolWeekDates', () => {
     // Sunday 2027-01-03 -> Monday was 28/12/2026, Friday was 01/01/2027
     const res = getSchoolWeekDates(new Date(2027, 0, 3));
     expect(res).toEqual({ fromDate: '28/12/2026', toDate: '01/01/2027' });
+  });
+
+  it('formats same-month date range into Weekly Review pill format', () => {
+    expect(formatPillDateRange('07/12/2026', '11/12/2026')).toBe('07 - 11 / 12 / 2026');
   });
 });

@@ -7,6 +7,7 @@ import {
   type ReportFormData,
 } from '../types/report';
 import { toVietnameseTitleCase, wrapTextLines } from '../utils/textWrap';
+import { formatPillDateRange } from '../utils/weekDates';
 
 interface ReportPreviewProps {
   form: ReportFormData;
@@ -61,6 +62,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   const commentLines = getCommentLines();
   const avatarSlot = layout.avatarSlot;
   const avatarSrc = photos.avatar;
+  const dateText = formatPillDateRange(form.fromDate, form.toDate);
+  const pill = layout.datePill;
 
   return (
     <main className="preview-area">
@@ -145,11 +148,28 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
               />
             </label>
 
-            <OverlayText text={toVietnameseTitleCase(form.studentName)} pos={layout.fields.studentName} bold />
-            <OverlayText text={form.className} pos={layout.fields.className} />
-            <OverlayText text={form.week} pos={layout.fields.week} />
-            <OverlayText text={form.fromDate} pos={layout.fields.fromDate} />
-            <OverlayText text={form.toDate} pos={layout.fields.toDate} />
+            <OverlayText
+              text={toVietnameseTitleCase(form.studentName)}
+              pos={layout.fields.studentName}
+              bold
+              center
+            />
+
+            {dateText && (
+              <div
+                className="date-pill-overlay"
+                style={{
+                  left: pill.x,
+                  top: pill.y,
+                  width: pill.w,
+                  height: pill.h,
+                  fontSize: pill.fontSize,
+                }}
+              >
+                {dateText}
+              </div>
+            )}
+
             <OverlayText text={toVietnameseTitleCase(form.teacher1)} pos={layout.fields.teacher1} />
             <OverlayText text={toVietnameseTitleCase(form.teacher2)} pos={layout.fields.teacher2} />
             <OverlayText text={toVietnameseTitleCase(form.teacher3)} pos={layout.fields.teacher3} />
@@ -179,19 +199,22 @@ interface OverlayTextProps {
   text: string;
   pos: { x: number; y: number; maxWidth: number; fontSize: number };
   bold?: boolean;
+  center?: boolean;
 }
 
-const OverlayText: React.FC<OverlayTextProps> = ({ text, pos, bold }) => {
+const OverlayText: React.FC<OverlayTextProps> = ({ text, pos, bold, center }) => {
   if (!text.trim()) return null;
   return (
     <div
       className="overlay-text"
       style={{
-        left: pos.x,
+        left: center ? pos.x - pos.maxWidth / 2 : pos.x,
         top: pos.y - Math.round(pos.fontSize * 0.8),
+        width: center ? pos.maxWidth : undefined,
         maxWidth: pos.maxWidth,
         fontSize: pos.fontSize,
         fontWeight: bold ? 700 : 600,
+        textAlign: center ? 'center' : 'left',
       }}
     >
       {text}

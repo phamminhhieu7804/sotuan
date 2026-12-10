@@ -25,6 +25,15 @@ export interface TemplateLayout {
   width: number;
   height: number;
   avatarSlot: PhotoSlotConfig;
+  datePill: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    textX: number;
+    textY: number;
+    fontSize: number;
+  };
   ruledLinesY: number[];
   commentBox: {
     x: number;
@@ -33,10 +42,6 @@ export interface TemplateLayout {
   };
   fields: {
     studentName: FieldPosition;
-    className: FieldPosition;
-    week: FieldPosition;
-    fromDate: FieldPosition;
-    toDate: FieldPosition;
     teacher1: FieldPosition;
     teacher2: FieldPosition;
     teacher3: FieldPosition;
@@ -94,17 +99,14 @@ const SHARED_LAYOUT: TemplateLayout = {
   width: 1024,
   height: 724,
   avatarSlot: { id: 'avatar', label: 'Ảnh đại diện bé', x: 49, y: 36, w: 145, h: 198, radius: 10 },
+  datePill: { x: 350, y: 162, w: 325, h: 46, textX: 512, textY: 193, fontSize: 21 },
   ruledLinesY: [350, 383, 415, 448, 481, 514, 547, 580, 612],
   commentBox: { x: 96, maxWidth: 830, fontSize: 17 },
   fields: {
-    studentName: { x: 374, y: 171, maxWidth: 274, fontSize: 17 },
-    className: { x: 698, y: 171, maxWidth: 118, fontSize: 17 },
-    week: { x: 316, y: 211, maxWidth: 74, fontSize: 16 },
-    fromDate: { x: 498, y: 211, maxWidth: 112, fontSize: 16 },
-    toDate: { x: 698, y: 211, maxWidth: 118, fontSize: 16 },
-    teacher1: { x: 318, y: 665, maxWidth: 198, fontSize: 15 },
-    teacher2: { x: 546, y: 665, maxWidth: 198, fontSize: 15 },
-    teacher3: { x: 775, y: 665, maxWidth: 185, fontSize: 15 },
+    studentName: { x: 121, y: 268, maxWidth: 164, fontSize: 15 },
+    teacher1: { x: 346, y: 666, maxWidth: 175, fontSize: 13.5 },
+    teacher2: { x: 577, y: 666, maxWidth: 175, fontSize: 13.5 },
+    teacher3: { x: 805, y: 666, maxWidth: 180, fontSize: 13.5 },
   },
 };
 

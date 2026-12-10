@@ -157,29 +157,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         <h3>Thông tin dùng chung</h3>
         <div className="fields-row">
           <div className="field-group">
-            <label htmlFor="className">Lớp</label>
-            <input
-              id="className"
-              type="text"
-              placeholder=""
-              value={form.className}
-              onChange={(e) => onChangeField('className', e.target.value)}
-            />
-          </div>
-          <div className="field-group">
-            <label htmlFor="week">Tuần</label>
-            <input
-              id="week"
-              type="text"
-              placeholder=""
-              value={form.week}
-              onChange={(e) => onChangeField('week', e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="fields-row">
-          <div className="field-group">
             <label htmlFor="fromDate">Từ ngày</label>
             <input
               id="fromDate"

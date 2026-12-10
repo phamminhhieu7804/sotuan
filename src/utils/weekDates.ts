@@ -28,3 +28,22 @@ export function getSchoolWeekDates(referenceDate: Date = new Date()): {
     toDate: formatDateVi(friday),
   };
 }
+
+/**
+ * Formats DD/MM/YYYY start and end dates into "DD - DD / MM / YYYY" for the Weekly Review pill.
+ */
+export function formatPillDateRange(fromDate: string, toDate: string): string {
+  const from = fromDate.trim();
+  const to = toDate.trim();
+  if (!from && !to) return '';
+
+  const mFrom = from.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const mTo = to.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (mFrom && mTo) {
+    if (mFrom[2] === mTo[2] && mFrom[3] === mTo[3]) {
+      return `${mFrom[1].padStart(2, '0')} - ${mTo[1].padStart(2, '0')} / ${mFrom[2].padStart(2, '0')} / ${mFrom[3]}`;
+    }
+    return `${mFrom[1].padStart(2, '0')}/${mFrom[2].padStart(2, '0')} - ${mTo[1].padStart(2, '0')}/${mTo[2].padStart(2, '0')} / ${mTo[3]}`;
+  }
+  return [from, to].filter(Boolean).join(' - ');
+}

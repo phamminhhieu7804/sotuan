@@ -5,6 +5,7 @@ import {
   type ReportFormData,
 } from '../types/report';
 import { buildDownloadFilename, toVietnameseTitleCase, wrapTextLines } from './textWrap';
+import { formatPillDateRange } from './weekDates';
 
 const EXPORT_SCALE = 2;
 const TEXT_COLOR = '#3a2e28';
@@ -57,13 +58,16 @@ function drawFittedField(
   maxWidth: number,
   fontSize: number,
   bold = false,
+  align: CanvasTextAlign = 'left',
 ): void {
   const value = (text ?? '').trim();
   if (!value) return;
   ctx.font = `${bold ? '700' : '600'} ${fontSize}px ${FONT_FAMILY}`;
   ctx.fillStyle = TEXT_COLOR;
   ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = align;
   ctx.fillText(value, x, y, maxWidth);
+  ctx.textAlign = 'left';
 }
 
 async function renderReportCanvas(
@@ -95,11 +99,18 @@ async function renderReportCanvas(
 
   const f = layout.fields;
   const legacyTeacher = (form as unknown as { teacherName?: string }).teacherName;
-  drawFittedField(ctx, toVietnameseTitleCase(form.studentName ?? ''), f.studentName.x, f.studentName.y, f.studentName.maxWidth, f.studentName.fontSize, true);
-  drawFittedField(ctx, form.className, f.className.x, f.className.y, f.className.maxWidth, f.className.fontSize);
-  drawFittedField(ctx, form.week, f.week.x, f.week.y, f.week.maxWidth, f.week.fontSize);
-  drawFittedField(ctx, form.fromDate, f.fromDate.x, f.fromDate.y, f.fromDate.maxWidth, f.fromDate.fontSize);
-  drawFittedField(ctx, form.toDate, f.toDate.x, f.toDate.y, f.toDate.maxWidth, f.toDate.fontSize);
+  drawFittedField(ctx, toVietnameseTitleCase(form.studentName ?? ''), f.studentName.x, f.studentName.y, f.studentName.maxWidth, f.studentName.fontSize, true, 'center');
+
+  const dateText = formatPillDateRange(form.fromDate ?? '', form.toDate ?? '');
+  if (dateText) {
+    const p = layout.datePill;
+    ctx.fillStyle = '#fffbef';
+    ctx.beginPath();
+    ctx.roundRect(p.x, p.y, p.w, p.h, 10);
+    ctx.fill();
+    drawFittedField(ctx, dateText, p.textX, p.textY, p.w - 20, p.fontSize, true, 'center');
+  }
+
   drawFittedField(ctx, toVietnameseTitleCase((form.teacher1 ?? legacyTeacher) ?? ''), f.teacher1.x, f.teacher1.y, f.teacher1.maxWidth, f.teacher1.fontSize);
   drawFittedField(ctx, toVietnameseTitleCase(form.teacher2 ?? ''), f.teacher2.x, f.teacher2.y, f.teacher2.maxWidth, f.teacher2.fontSize);
   drawFittedField(ctx, toVietnameseTitleCase(form.teacher3 ?? ''), f.teacher3.x, f.teacher3.y, f.teacher3.maxWidth, f.teacher3.fontSize);
