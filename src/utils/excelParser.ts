@@ -38,7 +38,7 @@ export function normalizeZaloPhone(raw: string): string {
 
 export function buildZaloUrl(phone: string): string {
   const normalized = normalizeZaloPhone(phone);
-  return normalized ? `https://zalo.me/${normalized}` : '';
+  return normalized ? `https://chat.zalo.me/${normalized}` : '';
 }
 
 /**

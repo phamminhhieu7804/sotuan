@@ -1,6 +1,7 @@
 import React from 'react';
-import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import type { SavedStudentReport } from '../types/report';
+import { downloadReportPng } from '../utils/canvasExport';
 import { buildZaloUrl, normalizeZaloPhone } from '../utils/excelParser';
 
 interface SavedListPanelProps {
@@ -47,6 +48,14 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                 </label>
 
                 <div className="saved-card-actions">
+                  <button
+                    type="button"
+                    className="icon-btn-neutral"
+                    onClick={() => void downloadReportPng(item.form, item.photos)}
+                    title="Tải ảnh phiếu này (PNG) để gửi thủ công"
+                  >
+                    <Download size={14} />
+                  </button>
                   <button
                     type="button"
                     className="icon-btn-neutral"

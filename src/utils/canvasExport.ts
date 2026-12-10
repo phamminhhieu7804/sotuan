@@ -129,6 +129,21 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /**
+ * Renders and downloads a report card as PNG.
+ */
+export async function downloadReportPng(
+  form: ReportFormData,
+  photos: PhotoMap,
+): Promise<void> {
+  const canvas = await renderReportCanvas(form, photos);
+  const dataUrl = canvas.toDataURL('image/png');
+  const link = document.createElement('a');
+  link.href = dataUrl;
+  link.download = buildDownloadFilename(form.studentName);
+  link.click();
+}
+
+/**
  * Renders a report card to PNG bytes (used for Word document export).
  */
 export async function renderReportPngBytes(

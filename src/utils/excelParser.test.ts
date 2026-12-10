@@ -30,6 +30,6 @@ describe('Zalo phone helpers', () => {
   it('prepends 0 to 9-digit Vietnamese mobile numbers and builds Zalo URL', () => {
     expect(normalizeZaloPhone('901991255')).toBe('0901991255');
     expect(normalizeZaloPhone('0901991255')).toBe('0901991255');
-    expect(buildZaloUrl('901991255')).toBe('https://zalo.me/0901991255');
+    expect(buildZaloUrl('901991255')).toBe('https://chat.zalo.me/0901991255');
   });
 });
