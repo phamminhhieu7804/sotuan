@@ -29,42 +29,29 @@ export function getSchoolWeekDates(referenceDate: Date = new Date()): {
   };
 }
 
-/**
- * Formats DD/MM/YYYY start and end dates into "DD - DD / MM / YYYY" for the Weekly Review pill.
- */
-export function formatPillDateRange(fromDate: string, toDate: string): string {
-  const from = fromDate.trim();
-  const to = toDate.trim();
-  if (!from && !to) return '';
-
-  const mFrom = from.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  const mTo = to.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (mFrom && mTo) {
-    if (mFrom[2] === mTo[2] && mFrom[3] === mTo[3]) {
-      return `${mFrom[1].padStart(2, '0')} - ${mTo[1].padStart(2, '0')} / ${mFrom[2].padStart(2, '0')} / ${mFrom[3]}`;
-    }
-    return `${mFrom[1].padStart(2, '0')}/${mFrom[2].padStart(2, '0')} - ${mTo[1].padStart(2, '0')}/${mTo[2].padStart(2, '0')} / ${mTo[3]}`;
-  }
-  return [from, to].filter(Boolean).join(' - ');
+function parseDateVi(value: string): { day: string; month: string; year: number } | null {
+  const m = (value ?? '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  return { day: m[1].padStart(2, '0'), month: m[2].padStart(2, '0'), year: Number(m[3]) };
 }
 
 /**
- * Extracts day1, day2, month, year parts from DD/MM/YYYY start/end dates
- * so each number can sit above its dotted segment.
+ * Formats the week range as "(07/12 - 11/12)" for the report header.
  */
-export function splitDateParts(
-  fromDate: string,
-  toDate: string,
-): { fromDay: string; toDay: string; month: string; year: string } {
-  const mFrom = fromDate.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  const mTo = toDate.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!mFrom && !mTo) {
-    return { fromDay: '', toDay: '', month: '', year: '' };
-  }
-  return {
-    fromDay: mFrom ? mFrom[1].padStart(2, '0') : '',
-    toDay: mTo ? mTo[1].padStart(2, '0') : '',
-    month: (mTo?.[2] ?? mFrom?.[2] ?? '').padStart(2, '0'),
-    year: mTo?.[3] ?? mFrom?.[3] ?? '',
-  };
+export function formatShortDateRange(fromDate: string, toDate: string): string {
+  const from = parseDateVi(fromDate);
+  const to = parseDateVi(toDate);
+  if (!from || !to) return '';
+  return `(${from.day}/${from.month} - ${to.day}/${to.month})`;
+}
+
+/**
+ * Returns the school year label ("2026 - 2027") that contains the given DD/MM/YYYY date.
+ * The school year starts in August.
+ */
+export function getSchoolYearLabel(fromDate: string): string {
+  const from = parseDateVi(fromDate);
+  if (!from) return '';
+  const startYear = Number(from.month) >= 8 ? from.year : from.year - 1;
+  return `${startYear} - ${startYear + 1}`;
 }

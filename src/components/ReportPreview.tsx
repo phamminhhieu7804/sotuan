@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookmarkPlus, ImagePlus, Share2 } from 'lucide-react';
 import {
-  TEMPLATE_LAYOUTS,
+  TEMPLATE_LAYOUT,
   type PhotoMap,
   type PhotoSlotId,
   type ReportFormData,
+  type TextSlot,
 } from '../types/report';
-import { toVietnameseTitleCase, wrapTextLines } from '../utils/textWrap';
-import { splitDateParts } from '../utils/weekDates';
+import { buildReportTexts } from '../utils/reportContent';
+import { wrapTextLines } from '../utils/textWrap';
 
 interface ReportPreviewProps {
   form: ReportFormData;
@@ -19,6 +20,8 @@ interface ReportPreviewProps {
   onSaveToList: () => void;
 }
 
+const layout = TEMPLATE_LAYOUT;
+
 export const ReportPreview: React.FC<ReportPreviewProps> = ({
   form,
   photos,
@@ -29,7 +32,6 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   onSaveToList,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const layout = TEMPLATE_LAYOUTS[form.theme];
   const [scale, setScale] = useState(0.8);
 
   useEffect(() => {
@@ -45,16 +47,17 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
     const observer = new ResizeObserver(updateScale);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [layout.width]);
+  }, []);
 
+  const box = layout.commentBox;
   const getCommentLines = (): string[] => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    if (!ctx) return form.comment.split('\n').slice(0, layout.ruledLinesY.length);
-    ctx.font = `600 ${layout.commentBox.fontSize}px 'Nunito', 'Quicksand', sans-serif`;
+    if (!ctx) return (form.comment ?? '').split('\n').slice(0, layout.ruledLinesY.length);
+    ctx.font = `${box.weight} ${box.fontSize}px 'Nunito', 'Quicksand', sans-serif`;
     return wrapTextLines(
-      form.comment,
-      layout.commentBox.maxWidth,
+      form.comment ?? '',
+      box.maxWidth,
       layout.ruledLinesY.length,
       (s) => ctx.measureText(s).width,
     );
@@ -62,7 +65,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   const commentLines = getCommentLines();
   const avatarSlot = layout.avatarSlot;
   const avatarSrc = photos.avatar;
-  const dateParts = splitDateParts(form.fromDate, form.toDate);
+  const texts = buildReportTexts(form);
 
   return (
     <main className="preview-area">
@@ -110,8 +113,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
             }}
           >
             <img
-              src={`/templates/${form.theme}.jpg`}
-              alt="Mẫu nhận xét cuối tuần"
+              src={layout.templateUrl}
+              alt="Mẫu Student Progress Report"
               className="template-bg"
               style={{ width: layout.width, height: layout.height }}
               draggable={false}
@@ -147,31 +150,22 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
               />
             </label>
 
-            <OverlayText
-              text={toVietnameseTitleCase(form.studentName)}
-              pos={layout.fields.studentName}
-              bold
-              center
-            />
-
-            <OverlayText text={dateParts.fromDay} pos={layout.dateSlots.fromDay} bold center />
-            <OverlayText text={dateParts.toDay} pos={layout.dateSlots.toDay} bold center />
-            <OverlayText text={dateParts.month} pos={layout.dateSlots.month} bold center />
-            <OverlayText text={dateParts.year} pos={layout.dateSlots.year} bold center />
-
-            <OverlayText text={toVietnameseTitleCase(form.teacher1)} pos={layout.fields.teacher1} />
-            <OverlayText text={toVietnameseTitleCase(form.teacher2)} pos={layout.fields.teacher2} />
-            <OverlayText text={toVietnameseTitleCase(form.teacher3)} pos={layout.fields.teacher3} />
+            <OverlayText text={texts.studentName} slot={layout.studentName} />
+            <OverlayText text={texts.schoolYear} slot={layout.schoolYear} />
+            <OverlayText text={texts.dateRange} slot={layout.dateRange} />
+            <OverlayText text={texts.teachers} slot={layout.teachers} />
 
             {commentLines.map((line, idx) => (
               <div
                 key={idx}
                 className="overlay-text comment-line"
                 style={{
-                  left: layout.commentBox.x,
-                  top: layout.ruledLinesY[idx] - 17,
-                  width: layout.commentBox.maxWidth,
-                  fontSize: layout.commentBox.fontSize,
+                  left: box.x,
+                  top: layout.ruledLinesY[idx] - box.baselineOffset - Math.round(box.fontSize * 0.8),
+                  width: box.maxWidth,
+                  fontSize: box.fontSize,
+                  fontWeight: box.weight,
+                  color: box.color,
                 }}
               >
                 {line}
@@ -186,24 +180,25 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
 
 interface OverlayTextProps {
   text: string;
-  pos: { x: number; y: number; maxWidth: number; fontSize: number };
-  bold?: boolean;
-  center?: boolean;
+  slot: TextSlot;
 }
 
-const OverlayText: React.FC<OverlayTextProps> = ({ text, pos, bold, center }) => {
+const OverlayText: React.FC<OverlayTextProps> = ({ text, slot }) => {
   if (!text.trim()) return null;
+  const centered = slot.align === 'center';
   return (
     <div
       className="overlay-text"
       style={{
-        left: center ? pos.x - pos.maxWidth / 2 : pos.x,
-        top: pos.y - Math.round(pos.fontSize * 0.8),
-        width: center ? pos.maxWidth : undefined,
-        maxWidth: pos.maxWidth,
-        fontSize: pos.fontSize,
-        fontWeight: bold ? 700 : 600,
-        textAlign: center ? 'center' : 'left',
+        left: centered ? slot.x - slot.maxWidth / 2 : slot.x,
+        top: slot.y - Math.round(slot.fontSize * 0.8),
+        width: centered ? slot.maxWidth : undefined,
+        maxWidth: slot.maxWidth,
+        fontSize: slot.fontSize,
+        fontWeight: slot.weight,
+        fontStyle: slot.italic ? 'italic' : 'normal',
+        color: slot.color,
+        textAlign: slot.align,
       }}
     >
       {text}

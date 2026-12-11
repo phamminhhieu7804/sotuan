@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPillDateRange, getSchoolWeekDates, splitDateParts } from './weekDates';
+import { formatShortDateRange, getSchoolWeekDates, getSchoolYearLabel } from './weekDates';
 
 describe('getSchoolWeekDates', () => {
   it('calculates Monday to Friday for a mid-week date', () => {
@@ -19,17 +19,17 @@ describe('getSchoolWeekDates', () => {
     const res = getSchoolWeekDates(new Date(2027, 0, 3));
     expect(res).toEqual({ fromDate: '28/12/2026', toDate: '01/01/2027' });
   });
+});
 
-  it('formats same-month date range into Weekly Review pill format', () => {
-    expect(formatPillDateRange('07/12/2026', '11/12/2026')).toBe('07 - 11 / 12 / 2026');
+describe('report header helpers', () => {
+  it('formats the week range as (DD/MM - DD/MM)', () => {
+    expect(formatShortDateRange('07/12/2026', '11/12/2026')).toBe('(07/12 - 11/12)');
+    expect(formatShortDateRange('', '11/12/2026')).toBe('');
   });
 
-  it('splits DD/MM/YYYY dates into 4 parts for dotted segments', () => {
-    expect(splitDateParts('07/12/2026', '11/12/2026')).toEqual({
-      fromDay: '07',
-      toDay: '11',
-      month: '12',
-      year: '2026',
-    });
+  it('derives the school year that starts in August', () => {
+    expect(getSchoolYearLabel('07/12/2026')).toBe('2026 - 2027');
+    expect(getSchoolYearLabel('12/03/2027')).toBe('2026 - 2027');
+    expect(getSchoolYearLabel('')).toBe('');
   });
 });

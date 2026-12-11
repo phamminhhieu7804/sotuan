@@ -17,7 +17,6 @@ describe('shared template storage', () => {
   it('saves shared fields and preserves manual studentName when applied', () => {
     const form = {
       ...DEFAULT_FORM_DATA,
-      theme: 'girl' as const,
       studentName: 'Bé Bông',
       className: 'Mầm 2',
       week: '15',

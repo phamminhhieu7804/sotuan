@@ -1,5 +1,3 @@
-export type TemplateTheme = 'boy' | 'girl';
-
 export type PhotoSlotId = 'avatar';
 
 export type PhotoMap = Partial<Record<PhotoSlotId, string>>;
@@ -14,34 +12,36 @@ export interface PhotoSlotConfig {
   radius: number;
 }
 
-export interface FieldPosition {
+/** A single line of text drawn on the template (y is the text baseline). */
+export interface TextSlot {
   x: number;
   y: number;
   maxWidth: number;
   fontSize: number;
+  align: 'left' | 'center';
+  weight: number;
+  italic?: boolean;
+  color: string;
 }
 
 export interface TemplateLayout {
   width: number;
   height: number;
+  templateUrl: string;
   avatarSlot: PhotoSlotConfig;
-  dateSlots: {
-    fromDay: FieldPosition;
-    toDay: FieldPosition;
-    month: FieldPosition;
-    year: FieldPosition;
-  };
+  studentName: TextSlot;
+  schoolYear: TextSlot;
+  dateRange: TextSlot;
+  teachers: TextSlot;
   ruledLinesY: number[];
   commentBox: {
     x: number;
     maxWidth: number;
     fontSize: number;
-  };
-  fields: {
-    studentName: FieldPosition;
-    teacher1: FieldPosition;
-    teacher2: FieldPosition;
-    teacher3: FieldPosition;
+    weight: number;
+    color: string;
+    /** Distance between the ruled line and the text baseline. */
+    baselineOffset: number;
   };
 }
 
@@ -54,7 +54,6 @@ export interface ExcelStudentRow {
 }
 
 export interface ReportFormData {
-  theme: TemplateTheme;
   studentName: string;
   className: string;
   week: string;
@@ -80,7 +79,6 @@ export interface SavedStudentReport {
 }
 
 export interface SharedTemplateData {
-  theme: TemplateTheme;
   className: string;
   week: string;
   fromDate: string;
@@ -92,37 +90,67 @@ export interface SharedTemplateData {
   parentName: string;
 }
 
-const SHARED_BASE = {
+/**
+ * Single "Student Progress Report" template shared by boys and girls.
+ * Coordinates were measured on the 1024 x 726 template image.
+ */
+export const TEMPLATE_LAYOUT: TemplateLayout = {
   width: 1024,
-  height: 724,
-  avatarSlot: { id: 'avatar' as const, label: 'Ảnh đại diện bé', x: 49, y: 36, w: 145, h: 198, radius: 10 },
-  ruledLinesY: [350, 383, 415, 448, 481, 514, 547, 580, 612],
-  commentBox: { x: 96, maxWidth: 830, fontSize: 17 },
-  fields: {
-    studentName: { x: 121, y: 268, maxWidth: 164, fontSize: 15 },
-    teacher1: { x: 346, y: 666, maxWidth: 175, fontSize: 13.5 },
-    teacher2: { x: 577, y: 666, maxWidth: 175, fontSize: 13.5 },
-    teacher3: { x: 805, y: 666, maxWidth: 180, fontSize: 13.5 },
+  height: 726,
+  templateUrl: '/templates/report.png',
+  avatarSlot: {
+    id: 'avatar',
+    label: 'Ảnh đại diện bé',
+    x: 73,
+    y: 9,
+    w: 237,
+    h: 237,
+    radius: 118.5,
   },
-};
-
-export const TEMPLATE_LAYOUTS: Record<TemplateTheme, TemplateLayout> = {
-  boy: {
-    ...SHARED_BASE,
-    dateSlots: {
-      fromDay: { x: 418.5, y: 188, maxWidth: 38, fontSize: 18 },
-      toDay: { x: 482.5, y: 188, maxWidth: 38, fontSize: 18 },
-      month: { x: 543.5, y: 188, maxWidth: 38, fontSize: 18 },
-      year: { x: 604, y: 188, maxWidth: 44, fontSize: 18 },
-    },
+  studentName: {
+    x: 35,
+    y: 276,
+    maxWidth: 360,
+    fontSize: 26,
+    align: 'left',
+    weight: 800,
+    color: '#0b3a8c',
   },
-  girl: {
-    ...SHARED_BASE,
-    dateSlots: {
-      fromDay: { x: 380.5, y: 195, maxWidth: 50, fontSize: 18 },
-      toDay: { x: 470.5, y: 195, maxWidth: 50, fontSize: 18 },
-      month: { x: 556.5, y: 195, maxWidth: 50, fontSize: 18 },
-      year: { x: 642.5, y: 195, maxWidth: 52, fontSize: 18 },
-    },
+  schoolYear: {
+    x: 627,
+    y: 156,
+    maxWidth: 400,
+    fontSize: 20,
+    align: 'center',
+    weight: 800,
+    italic: true,
+    color: '#0a47a2',
+  },
+  dateRange: {
+    x: 627,
+    y: 190,
+    maxWidth: 400,
+    fontSize: 27,
+    align: 'center',
+    weight: 500,
+    color: '#1a5bb5',
+  },
+  teachers: {
+    x: 480,
+    y: 693,
+    maxWidth: 410,
+    fontSize: 19,
+    align: 'center',
+    weight: 800,
+    color: '#0a3d91',
+  },
+  ruledLinesY: [369, 416, 463, 505, 547, 594, 640],
+  commentBox: {
+    x: 152,
+    maxWidth: 735,
+    fontSize: 24,
+    weight: 600,
+    color: '#1e2f55',
+    baselineOffset: 8,
   },
 };

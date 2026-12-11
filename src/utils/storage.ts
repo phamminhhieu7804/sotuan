@@ -4,7 +4,6 @@ const STORAGE_KEY = 'nhan_xet_cuoi_tuan_shared_v2';
 const SAVED_REPORTS_KEY = 'nhan_xet_cuoi_tuan_saved_list_v1';
 
 export const DEFAULT_FORM_DATA: ReportFormData = {
-  theme: 'boy',
   studentName: '',
   className: '',
   week: '',
@@ -25,7 +24,6 @@ export function extractSharedData(
   form: ReportFormData,
 ): SharedTemplateData {
   return {
-    theme: form.theme,
     className: form.className,
     week: form.week,
     fromDate: form.fromDate,
@@ -72,7 +70,6 @@ export function applySharedToForm(
 ): ReportFormData {
   return {
     ...current,
-    theme: shared.theme ?? current.theme,
     className: shared.className ?? '',
     week: shared.week ?? '',
     comment: shared.comment ?? '',

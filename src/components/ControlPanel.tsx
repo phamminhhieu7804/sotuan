@@ -5,7 +5,6 @@ import type {
   PhotoMap,
   PhotoSlotId,
   ReportFormData,
-  TemplateTheme,
 } from '../types/report';
 import { ExcelImportBox } from './ExcelImportBox';
 import { MatchStatusPanel } from './MatchStatusPanel';
@@ -54,34 +53,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   onSelectPhoto,
   onRemovePhoto,
 }) => {
-  const handleTheme = (theme: TemplateTheme) => onChangeField('theme', theme);
-
   return (
     <aside className="control-panel">
       <div className="panel-header">
         <h1>Phiếu Nhận Xét Cuối Tuần</h1>
         <p>Nhập thông tin, thêm ảnh đại diện và chia sẻ/lưu phiếu</p>
       </div>
-
-      <section className="panel-section">
-        <h3>Chọn mẫu phiếu</h3>
-        <div className="theme-switcher">
-          <button
-            type="button"
-            className={`theme-btn ${form.theme === 'boy' ? 'active boy' : ''}`}
-            onClick={() => handleTheme('boy')}
-          >
-            Bé trai (Xanh mint)
-          </button>
-          <button
-            type="button"
-            className={`theme-btn ${form.theme === 'girl' ? 'active girl' : ''}`}
-            onClick={() => handleTheme('girl')}
-          >
-            Bé gái (Hồng pastel)
-          </button>
-        </div>
-      </section>
 
       <section className="panel-section highlight-box">
         <h3>Thông tin bé & mẹ</h3>

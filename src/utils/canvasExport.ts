@@ -1,14 +1,14 @@
 import {
-  TEMPLATE_LAYOUTS,
+  TEMPLATE_LAYOUT,
   type PhotoMap,
   type PhotoSlotConfig,
   type ReportFormData,
+  type TextSlot,
 } from '../types/report';
-import { buildDownloadFilename, toVietnameseTitleCase, wrapTextLines } from './textWrap';
-import { splitDateParts } from './weekDates';
+import { buildReportTexts } from './reportContent';
+import { buildDownloadFilename, wrapTextLines } from './textWrap';
 
 const EXPORT_SCALE = 2;
-const TEXT_COLOR = '#3a2e28';
 const FONT_FAMILY = "'Nunito', 'Quicksand', sans-serif";
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
@@ -50,23 +50,18 @@ function drawRoundedCoverImage(
   ctx.restore();
 }
 
-function drawFittedField(
+function drawTextSlot(
   ctx: CanvasRenderingContext2D,
-  text: string | undefined,
-  x: number,
-  y: number,
-  maxWidth: number,
-  fontSize: number,
-  bold = false,
-  align: CanvasTextAlign = 'left',
+  text: string,
+  slot: TextSlot,
 ): void {
-  const value = (text ?? '').trim();
+  const value = text.trim();
   if (!value) return;
-  ctx.font = `${bold ? '700' : '600'} ${fontSize}px ${FONT_FAMILY}`;
-  ctx.fillStyle = TEXT_COLOR;
+  ctx.font = `${slot.italic ? 'italic ' : ''}${slot.weight} ${slot.fontSize}px ${FONT_FAMILY}`;
+  ctx.fillStyle = slot.color;
   ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = align;
-  ctx.fillText(value, x, y, maxWidth);
+  ctx.textAlign = slot.align;
+  ctx.fillText(value, slot.x, slot.y, slot.maxWidth);
   ctx.textAlign = 'left';
 }
 
@@ -78,7 +73,7 @@ async function renderReportCanvas(
     await document.fonts.ready;
   }
 
-  const layout = TEMPLATE_LAYOUTS[form.theme];
+  const layout = TEMPLATE_LAYOUT;
   const canvas = document.createElement('canvas');
   canvas.width = layout.width * EXPORT_SCALE;
   canvas.height = layout.height * EXPORT_SCALE;
@@ -88,8 +83,7 @@ async function renderReportCanvas(
 
   ctx.scale(EXPORT_SCALE, EXPORT_SCALE);
 
-  const templateUrl = `/templates/${form.theme}.jpg`;
-  const bgImg = await loadHtmlImage(templateUrl);
+  const bgImg = await loadHtmlImage(layout.templateUrl);
   ctx.drawImage(bgImg, 0, 0, layout.width, layout.height);
 
   if (photos.avatar) {
@@ -97,31 +91,24 @@ async function renderReportCanvas(
     drawRoundedCoverImage(ctx, photoImg, layout.avatarSlot);
   }
 
-  const f = layout.fields;
-  const legacyTeacher = (form as unknown as { teacherName?: string }).teacherName;
-  drawFittedField(ctx, toVietnameseTitleCase(form.studentName ?? ''), f.studentName.x, f.studentName.y, f.studentName.maxWidth, f.studentName.fontSize, true, 'center');
+  const texts = buildReportTexts(form);
+  drawTextSlot(ctx, texts.studentName, layout.studentName);
+  drawTextSlot(ctx, texts.schoolYear, layout.schoolYear);
+  drawTextSlot(ctx, texts.dateRange, layout.dateRange);
+  drawTextSlot(ctx, texts.teachers, layout.teachers);
 
-  const dateParts = splitDateParts(form.fromDate ?? '', form.toDate ?? '');
-  const ds = layout.dateSlots;
-  drawFittedField(ctx, dateParts.fromDay, ds.fromDay.x, ds.fromDay.y, ds.fromDay.maxWidth, ds.fromDay.fontSize, true, 'center');
-  drawFittedField(ctx, dateParts.toDay, ds.toDay.x, ds.toDay.y, ds.toDay.maxWidth, ds.toDay.fontSize, true, 'center');
-  drawFittedField(ctx, dateParts.month, ds.month.x, ds.month.y, ds.month.maxWidth, ds.month.fontSize, true, 'center');
-  drawFittedField(ctx, dateParts.year, ds.year.x, ds.year.y, ds.year.maxWidth, ds.year.fontSize, true, 'center');
-
-  drawFittedField(ctx, toVietnameseTitleCase((form.teacher1 ?? legacyTeacher) ?? ''), f.teacher1.x, f.teacher1.y, f.teacher1.maxWidth, f.teacher1.fontSize);
-  drawFittedField(ctx, toVietnameseTitleCase(form.teacher2 ?? ''), f.teacher2.x, f.teacher2.y, f.teacher2.maxWidth, f.teacher2.fontSize);
-  drawFittedField(ctx, toVietnameseTitleCase(form.teacher3 ?? ''), f.teacher3.x, f.teacher3.y, f.teacher3.maxWidth, f.teacher3.fontSize);
-
-  ctx.font = `600 ${layout.commentBox.fontSize}px ${FONT_FAMILY}`;
-  ctx.fillStyle = TEXT_COLOR;
+  const box = layout.commentBox;
+  ctx.font = `${box.weight} ${box.fontSize}px ${FONT_FAMILY}`;
+  ctx.fillStyle = box.color;
+  ctx.textBaseline = 'alphabetic';
   const lines = wrapTextLines(
     form.comment ?? '',
-    layout.commentBox.maxWidth,
+    box.maxWidth,
     layout.ruledLinesY.length,
     (str) => ctx.measureText(str).width,
   );
   lines.forEach((line, idx) => {
-    ctx.fillText(line, layout.commentBox.x, layout.ruledLinesY[idx] - 3, layout.commentBox.maxWidth);
+    ctx.fillText(line, box.x, layout.ruledLinesY[idx] - box.baselineOffset, box.maxWidth);
   });
 
   return canvas;
