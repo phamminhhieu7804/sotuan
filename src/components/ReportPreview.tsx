@@ -15,6 +15,8 @@ interface ReportPreviewProps {
   photos: PhotoMap;
   isExporting: boolean;
   shareMessage: string | null;
+  editingName: string | null;
+  onCancelEdit: () => void;
   onSelectPhoto: (slotId: PhotoSlotId, file: File) => void;
   onShare: () => void;
   onSaveToList: () => void;
@@ -27,6 +29,8 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   photos,
   isExporting,
   shareMessage,
+  editingName,
+  onCancelEdit,
   onSelectPhoto,
   onShare,
   onSaveToList,
@@ -71,9 +75,22 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
     <main className="preview-area">
       <div className="preview-toolbar">
         <span className="preview-hint">
-          {shareMessage ?? 'Bấm vào khung ảnh đại diện trên phiếu để thay ảnh'}
+          {shareMessage ??
+            (editingName
+              ? `Đang sửa phiếu của bé ${editingName} — bấm Lưu hoặc Chia sẻ để cập nhật`
+              : 'Bấm vào khung ảnh đại diện trên phiếu để thay ảnh')}
         </span>
         <div className="toolbar-actions">
+          {editingName && (
+            <button
+              type="button"
+              className="btn-secondary-sm"
+              onClick={onCancelEdit}
+              title="Hủy chế độ sửa phiếu đã lưu"
+            >
+              Hủy sửa
+            </button>
+          )}
           <button
             type="button"
             className="btn-share"

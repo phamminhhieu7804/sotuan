@@ -24,9 +24,12 @@ import {
 } from './utils/storage';
 import { getSchoolWeekDates } from './utils/weekDates';
 import {
-  mergeStudentRecords,
+  buildMatchedStudentList,
+  normalizeStudentKey,
   parseWordFile,
   parseWordStudentPhotosFile,
+  type WordCommentRow,
+  type WordPhotoRow,
 } from './utils/wordParser';
 
 export function App() {
@@ -48,7 +51,11 @@ export function App() {
     };
   });
   const [photos, setPhotos] = useState<PhotoMap>({});
-  const [excelStudents, setExcelStudents] = useState<ExcelStudentRow[]>(DEFAULT_CLASS_STUDENTS);
+
+  const [excelPool, setExcelPool] = useState<ExcelStudentRow[]>(DEFAULT_CLASS_STUDENTS);
+  const [photoPool, setPhotoPool] = useState<WordPhotoRow[]>([]);
+  const [commentPool, setCommentPool] = useState<WordCommentRow[] | null>(null);
+
   const [selectedStudentIdx, setSelectedStudentIdx] = useState<number | null>(0);
   const [excelError, setExcelError] = useState<string | null>(null);
   const [wordStatus, setWordStatus] = useState<string | null>(null);
@@ -58,13 +65,19 @@ export function App() {
     comments: false,
   });
   const [studentDrafts, setStudentDrafts] = useState<
-    Record<number, { comment: string; avatar?: string }>
+    Record<string, { comment: string; avatar?: string }>
   >({});
   const [savedReports, setSavedReports] = useState<SavedStudentReport[]>(() => loadSavedReports());
+  const [editingSavedId, setEditingSavedId] = useState<string | null>(null);
 
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const [isExporting, setIsExporting] = useState(false);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
+
+  const excelStudents = buildMatchedStudentList(excelPool, photoPool, commentPool).students;
+  const editingItem = editingSavedId
+    ? savedReports.find((item) => item.id === editingSavedId) ?? null
+    : null;
 
   const handleChangeField = <K extends keyof ReportFormData>(
     key: K,
@@ -73,13 +86,27 @@ export function App() {
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const applyStudentRow = (row: ExcelStudentRow, draft?: { comment: string; avatar?: string }) => {
+  const applyStudentRow = (
+    row: ExcelStudentRow | undefined,
+    drafts: Record<string, { comment: string; avatar?: string }> = studentDrafts,
+  ) => {
+    if (!row) {
+      setForm((prev) => ({ ...prev, studentName: '', parentName: '', phone: '', comment: '' }));
+      setPhotos((prev) => {
+        const next = { ...prev };
+        delete next.avatar;
+        return next;
+      });
+      return;
+    }
+
+    const draft = drafts[normalizeStudentKey(row.studentName)];
     setForm((prev) => ({
       ...prev,
       studentName: row.studentName,
       parentName: row.parentName,
       phone: row.phone ?? '',
-      comment: draft?.comment ?? row.comment ?? prev.comment,
+      comment: draft?.comment ?? row.comment ?? '',
     }));
     setPhotos((prev) => {
       const next = { ...prev };
@@ -88,6 +115,18 @@ export function App() {
       else delete next.avatar;
       return next;
     });
+  };
+
+  const saveCurrentDraft = (
+    drafts: Record<string, { comment: string; avatar?: string }>,
+  ): Record<string, { comment: string; avatar?: string }> => {
+    if (selectedStudentIdx === null || !excelStudents[selectedStudentIdx]) return drafts;
+    const key = normalizeStudentKey(excelStudents[selectedStudentIdx].studentName);
+    if (!key) return drafts;
+    return {
+      ...drafts,
+      [key]: { comment: form.comment, avatar: photos.avatar },
+    };
   };
 
   const handleImportExcel = async (file: File) => {
@@ -99,13 +138,22 @@ export function App() {
         setExcelError('File Excel không có dữ liệu học sinh.');
         return;
       }
-      const { merged } = mergeStudentRecords(rows, excelStudents);
-      setExcelStudents(merged);
+      const { students, matchedExcelCount, missingExcelCount } = buildMatchedStudentList(
+        rows,
+        photoPool,
+        commentPool,
+      );
+      setExcelPool(rows);
       setStudentDrafts({});
-      setSelectedStudentIdx(0);
+      setEditingSavedId(null);
+      setSelectedStudentIdx(students.length > 0 ? 0 : null);
       setImportedFlags((prev) => ({ ...prev, excel: true }));
-      applyStudentRow(merged[0]);
-      setWordStatus(`Đã nhập ${rows.length} bé từ Excel và đồng bộ danh sách!`);
+      applyStudentRow(students[0], {});
+      setWordStatus(
+        commentPool !== null
+          ? `Đã nhập ${rows.length} bé từ Excel — giữ nguyên ${students.length} bé trong file Nhận xét tuần (khớp ${matchedExcelCount}, thiếu mẹ/SĐT: ${missingExcelCount}).`
+          : `Đã nhập ${rows.length} bé từ Excel và đồng bộ danh sách!`,
+      );
     } catch (err) {
       setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Excel.');
     }
@@ -116,19 +164,23 @@ export function App() {
     setWordStatus(null);
     try {
       const photoRows = await parseWordStudentPhotosFile(file);
-      const { merged, matchedCount, missingCount } = mergeStudentRecords(
+      const { students, matchedExcelCount, missingExcelCount } = buildMatchedStudentList(
+        excelPool,
         photoRows,
-        excelStudents,
+        commentPool,
       );
-      setExcelStudents(merged);
+      setPhotoPool(photoRows);
       setStudentDrafts({});
-      setSelectedStudentIdx(0);
+      setEditingSavedId(null);
+      setSelectedStudentIdx(students.length > 0 ? 0 : null);
       setImportedFlags((prev) => ({ ...prev, photos: true }));
-      applyStudentRow(merged[0]);
+      applyStudentRow(students[0], {});
       setWordStatus(
-        missingCount > 0
-          ? `Đã nhập ${photoRows.length} ảnh bé (khớp ${matchedCount} bé, ${missingCount} bé thiếu tên mẹ/SĐT cần bổ sung sau).`
-          : `Đã nhập ${photoRows.length} ảnh bé và khớp đủ ${matchedCount} bé!`,
+        commentPool !== null
+          ? `Đã nhập ${photoRows.length} ảnh bé — giữ nguyên ${students.length} bé trong file Nhận xét tuần (khớp ảnh: ${students.filter((s) => s.avatar).length}/${students.length}).`
+          : missingExcelCount > 0
+            ? `Đã nhập ${photoRows.length} ảnh bé (khớp ${matchedExcelCount} bé, ${missingExcelCount} bé thiếu tên mẹ/SĐT cần bổ sung sau).`
+            : `Đã nhập ${photoRows.length} ảnh bé và khớp đủ ${matchedExcelCount} bé!`,
       );
     } catch (err) {
       setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Word thông tin bé.');
@@ -140,19 +192,21 @@ export function App() {
     setWordStatus(null);
     try {
       const wordRows = await parseWordFile(file);
-      const { merged, matchedCount, missingCount } = mergeStudentRecords(
+      const { students, matchedExcelCount, missingExcelCount } = buildMatchedStudentList(
+        excelPool,
+        photoPool,
         wordRows,
-        excelStudents,
       );
-      setExcelStudents(merged);
+      setCommentPool(wordRows);
       setStudentDrafts({});
-      setSelectedStudentIdx(0);
+      setEditingSavedId(null);
+      setSelectedStudentIdx(students.length > 0 ? 0 : null);
       setImportedFlags((prev) => ({ ...prev, comments: true }));
-      applyStudentRow(merged[0]);
+      applyStudentRow(students[0], {});
       setWordStatus(
-        missingCount > 0
-          ? `Đã nhập ${wordRows.length} nhận xét tuần (khớp ${matchedCount} bé, ${missingCount} bé thiếu tên mẹ/SĐT cần bổ sung sau).`
-          : `Đã nhập ${wordRows.length} nhận xét tuần và khớp đủ ${matchedCount} bé!`,
+        missingExcelCount > 0
+          ? `Đã nhập ${wordRows.length} bé từ Nhận xét tuần (khớp ${matchedExcelCount} bé từ Excel, ${missingExcelCount} bé thiếu tên mẹ/SĐT cần bổ sung sau).`
+          : `Đã nhập ${wordRows.length} bé từ Nhận xét tuần và khớp đủ ${matchedExcelCount} bé từ Excel!`,
       );
     } catch (err) {
       setExcelError(err instanceof Error ? err.message : 'Không thể đọc file Word nhận xét.');
@@ -161,23 +215,20 @@ export function App() {
 
   const handleSelectExcelStudent = (nextIdx: number) => {
     if (nextIdx < 0 || nextIdx >= excelStudents.length) return;
-    if (selectedStudentIdx !== null) {
-      setStudentDrafts((prev) => ({
-        ...prev,
-        [selectedStudentIdx]: { comment: form.comment, avatar: photos.avatar },
-      }));
-    }
-
-    const row = excelStudents[nextIdx];
-    const savedDraft = studentDrafts[nextIdx];
+    const nextDrafts = saveCurrentDraft(studentDrafts);
+    setStudentDrafts(nextDrafts);
+    setEditingSavedId(null);
     setSelectedStudentIdx(nextIdx);
-    applyStudentRow(row, savedDraft);
+    applyStudentRow(excelStudents[nextIdx], nextDrafts);
   };
 
   const handleClearExcel = () => {
-    setExcelStudents([]);
+    setExcelPool([]);
+    setPhotoPool([]);
+    setCommentPool(null);
     setSelectedStudentIdx(null);
     setStudentDrafts({});
+    setEditingSavedId(null);
     setExcelError(null);
     setWordStatus(null);
     setImportedFlags({ excel: false, photos: false, comments: false });
@@ -203,21 +254,17 @@ export function App() {
     window.setTimeout(() => setSaveStatus('idle'), 2500);
   };
 
-  const advanceToNextStudent = (currentComment: string) => {
+  const advanceToNextStudent = (
+    draftsAfterSave: Record<string, { comment: string; avatar?: string }>,
+  ) => {
     if (selectedStudentIdx !== null && selectedStudentIdx + 1 < excelStudents.length) {
       const nextIdx = selectedStudentIdx + 1;
-      setStudentDrafts((prev) => ({
-        ...prev,
-        [selectedStudentIdx]: { comment: currentComment, avatar: photos.avatar },
-      }));
-      const row = excelStudents[nextIdx];
-      const savedDraft = studentDrafts[nextIdx];
       setSelectedStudentIdx(nextIdx);
-      applyStudentRow(row, savedDraft);
+      applyStudentRow(excelStudents[nextIdx], draftsAfterSave);
       return;
     }
 
-    setForm((prev) => ({ ...prev, studentName: '', parentName: '', phone: '' }));
+    setForm((prev) => ({ ...prev, studentName: '', parentName: '', phone: '', comment: '' }));
     setPhotos((prev) => {
       const next = { ...prev };
       delete next.avatar;
@@ -225,19 +272,25 @@ export function App() {
     });
   };
 
-  const upsertSavedReport = (done: boolean) => {
-    const newItem: SavedStudentReport = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      studentName: form.studentName.trim(),
-      parentName: form.parentName.trim(),
-      phone: form.phone.trim(),
+  const upsertSavedReport = (
+    done: boolean,
+    targetForm: ReportFormData = form,
+    targetPhotos: PhotoMap = photos,
+  ) => {
+    const payload: Omit<SavedStudentReport, 'id'> = {
+      studentName: targetForm.studentName.trim(),
+      parentName: targetForm.parentName.trim(),
+      phone: targetForm.phone.trim(),
       done,
       savedAt: new Date().toISOString(),
-      form: { ...form },
-      photos: { ...photos },
+      form: { ...targetForm },
+      photos: { ...targetPhotos },
     };
+
     setSavedReports((prev) => {
-      const next = [newItem, ...prev];
+      const next = editingSavedId
+        ? prev.map((item) => (item.id === editingSavedId ? { ...item, ...payload } : item))
+        : [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, ...payload }, ...prev];
       saveSavedReports(next);
       return next;
     });
@@ -245,9 +298,19 @@ export function App() {
 
   const handleSaveToList = () => {
     const currentName = form.studentName;
+    const wasEditing = Boolean(editingSavedId);
+    const nextDrafts = saveCurrentDraft(studentDrafts);
+    setStudentDrafts(nextDrafts);
     upsertSavedReport(false);
-    advanceToNextStudent(form.comment);
-    setShareMessage(`Đã lưu phiếu của bé ${currentName || 'mới'} vào danh sách!`);
+    setEditingSavedId(null);
+    if (!wasEditing) {
+      advanceToNextStudent(nextDrafts);
+    }
+    setShareMessage(
+      wasEditing
+        ? `Đã cập nhật phiếu của bé ${currentName || 'mới'}!`
+        : `Đã lưu phiếu của bé ${currentName || 'mới'} vào danh sách!`,
+    );
     window.setTimeout(() => setShareMessage(null), 3000);
   };
 
@@ -260,11 +323,30 @@ export function App() {
   };
 
   const handleLoadSavedItem = (item: SavedStudentReport) => {
+    setEditingSavedId(item.id);
     setForm({ ...item.form });
     setPhotos({ ...item.photos });
+
+    const key = normalizeStudentKey(item.studentName);
+    const matchIdx = excelStudents.findIndex((row) => normalizeStudentKey(row.studentName) === key);
+    if (matchIdx !== -1) {
+      setSelectedStudentIdx(matchIdx);
+    }
+    setShareMessage(`Đang sửa phiếu của bé ${item.studentName || 'này'} — bấm Lưu để cập nhật!`);
+    window.setTimeout(() => setShareMessage(null), 3500);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingSavedId(null);
+    if (selectedStudentIdx !== null && excelStudents[selectedStudentIdx]) {
+      applyStudentRow(excelStudents[selectedStudentIdx]);
+    }
   };
 
   const handleDeleteSavedItem = (id: string) => {
+    if (editingSavedId === id) {
+      setEditingSavedId(null);
+    }
     setSavedReports((prev) => {
       const next = prev.filter((item) => item.id !== id);
       saveSavedReports(next);
@@ -320,9 +402,15 @@ export function App() {
   const handleShare = async () => {
     const currentForm = { ...form };
     const currentPhotos = { ...photos };
+    const wasEditing = Boolean(editingSavedId);
+    const nextDrafts = saveCurrentDraft(studentDrafts);
+    setStudentDrafts(nextDrafts);
     await executeShare(currentForm, currentPhotos);
-    upsertSavedReport(true);
-    advanceToNextStudent(currentForm.comment);
+    upsertSavedReport(true, currentForm, currentPhotos);
+    setEditingSavedId(null);
+    if (!wasEditing) {
+      advanceToNextStudent(nextDrafts);
+    }
   };
 
   const handleShareSavedItem = async (item: SavedStudentReport) => {
@@ -362,6 +450,8 @@ export function App() {
         photos={photos}
         isExporting={isExporting}
         shareMessage={shareMessage}
+        editingName={editingItem?.studentName ?? null}
+        onCancelEdit={handleCancelEdit}
         onSelectPhoto={handleSelectPhoto}
         onShare={handleShare}
         onSaveToList={handleSaveToList}
@@ -370,6 +460,7 @@ export function App() {
         <aside className="saved-panel">
           <SavedListPanel
             items={savedReports}
+            editingId={editingSavedId}
             onToggleDone={handleToggleDone}
             onLoadItem={handleLoadSavedItem}
             onDeleteItem={handleDeleteSavedItem}

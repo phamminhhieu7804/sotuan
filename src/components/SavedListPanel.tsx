@@ -6,6 +6,7 @@ import { buildZaloUrl, normalizeZaloPhone } from '../utils/excelParser';
 
 interface SavedListPanelProps {
   items: SavedStudentReport[];
+  editingId: string | null;
   onToggleDone: (id: string) => void;
   onLoadItem: (item: SavedStudentReport) => void;
   onDeleteItem: (id: string) => void;
@@ -14,6 +15,7 @@ interface SavedListPanelProps {
 
 export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   items,
+  editingId,
   onToggleDone,
   onLoadItem,
   onDeleteItem,
@@ -35,8 +37,13 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
           const displayPhone = normalizeZaloPhone(item.phone);
           const zaloUrl = buildZaloUrl(item.phone);
 
+          const isEditing = editingId === item.id;
+
           return (
-            <div key={item.id} className={`saved-card ${item.done ? 'is-done' : ''}`}>
+            <div
+              key={item.id}
+              className={`saved-card ${item.done ? 'is-done' : ''} ${isEditing ? 'is-editing' : ''}`}
+            >
               <div className="saved-card-top">
                 <label className="done-check-label">
                   <input

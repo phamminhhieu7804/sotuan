@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { mergeStudentRecords, parseWordCommentsFromXml } from './wordParser';
+import { buildMatchedStudentList, parseWordCommentsFromXml } from './wordParser';
 
 describe('wordParser', () => {
-  it('parses STT / Họ và tên / Nhận xét table from document.xml', () => {
+  it('ignores merged title rows and multi-page tables without repeated headers', () => {
     const xml = `
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
         <w:body>
           <w:tbl>
+            <w:tr>
+              <w:tc><w:p><w:r><w:t>BẢNG TỔNG HỢP NHẬN XÉT HỌC SINH</w:t></w:r></w:p></w:tc>
+            </w:tr>
             <w:tr>
               <w:tc><w:p><w:r><w:t>STT</w:t></w:r></w:p></w:tc>
               <w:tc><w:p><w:r><w:t>Họ và tên</w:t></w:r></w:p></w:tc>
@@ -16,8 +19,10 @@ describe('wordParser', () => {
             <w:tr>
               <w:tc><w:p><w:r><w:t>1</w:t></w:r></w:p></w:tc>
               <w:tc><w:p><w:r><w:t>Boone Juliana Linh</w:t></w:r></w:p></w:tc>
-              <w:tc><w:p><w:r><w:t>Bé vui vẻ, hoạt bát.</w:t></w:r></w:p></w:tc>
+              <w:tc><w:p><w:r><w:t>Bé vui vẻ,</w:t><w:br/><w:t>hoạt bát.</w:t></w:r></w:p></w:tc>
             </w:tr>
+          </w:tbl>
+          <w:tbl>
             <w:tr>
               <w:tc><w:p><w:r><w:t>24</w:t></w:r></w:p></w:tc>
               <w:tc><w:p><w:r><w:t>Lê Nguyễn Chiêu Dương</w:t></w:r></w:p></w:tc>
@@ -35,36 +40,37 @@ describe('wordParser', () => {
     ]);
   });
 
-  it('merges Excel + Word photos + Word comments across all 3 sources by name', () => {
-    const excelRows = [
+  it('shows ONLY students from the weekly comment Word file, matched with Excel and Photo Word', () => {
+    const excelPool = [
+      { studentName: 'Boone Juliana Linh', parentName: 'Hà Thị Như Thuỷ', phone: '0901991255' },
       { studentName: 'NGUYỄN MINH TRIẾT', parentName: 'Phạm Thị Hà An', phone: '0914016555' },
+      { studentName: 'NGUYỄN HẠ LINH', parentName: 'NGUYỄN THỊ HÀ GIANG', phone: '0935664114' },
     ];
-    const photoRows = [
-      { studentName: 'Nguyễn Minh Triết', avatar: 'data:image/jpeg;base64,abc' },
-      { studentName: 'Lê Nguyễn Chiêu Dương', avatar: 'data:image/jpeg;base64,xyz' },
+    const photoPool = [
+      { studentName: 'Nguyễn Minh Triết', avatar: 'data:image/jpeg;base64,triet' },
+      { studentName: 'Lê Nguyễn Chiêu Dương', avatar: 'data:image/jpeg;base64,duong' },
     ];
-    const commentRows = [
+    const commentPool = [
       { studentName: 'Nguyễn Minh Triết', comment: 'Bé tiếp thu tốt.' },
       { studentName: 'Lê Nguyễn Chiêu Dương', comment: 'Bé thân thiện.' },
     ];
 
-    const step1 = mergeStudentRecords(photoRows, excelRows);
-    const step2 = mergeStudentRecords(commentRows, step1.merged);
-
-    expect(step2.matchedCount).toBe(2);
-    expect(step2.merged).toEqual([
+    const res = buildMatchedStudentList(excelPool, photoPool, commentPool);
+    expect(res.matchedExcelCount).toBe(1);
+    expect(res.missingExcelCount).toBe(1);
+    expect(res.students).toEqual([
       {
         studentName: 'Nguyễn Minh Triết',
         parentName: 'Phạm Thị Hà An',
         phone: '0914016555',
-        avatar: 'data:image/jpeg;base64,abc',
+        avatar: 'data:image/jpeg;base64,triet',
         comment: 'Bé tiếp thu tốt.',
       },
       {
         studentName: 'Lê Nguyễn Chiêu Dương',
         parentName: '',
         phone: '',
-        avatar: 'data:image/jpeg;base64,xyz',
+        avatar: 'data:image/jpeg;base64,duong',
         comment: 'Bé thân thiện.',
       },
     ]);

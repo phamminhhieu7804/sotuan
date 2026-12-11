@@ -533,6 +533,12 @@ body {
   border-color: #86efac;
 }
 
+.saved-card.is-editing {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18);
+}
+
 .saved-card-top {
   display: flex;
   align-items: flex-start;
