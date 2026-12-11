@@ -10,7 +10,8 @@ export function wrapTextLines(
 ): string[] {
   if (!text.trim()) return [];
 
-  const paragraphs = text.split(/\r?\n/);
+  const withPeriodBreaks = text.replace(/([^\d.])\.(?![.\d\r\n]|$)[ \t]*/g, '$1.\n');
+  const paragraphs = withPeriodBreaks.split(/\r?\n/);
   const result: string[] = [];
 
   for (const paragraph of paragraphs) {

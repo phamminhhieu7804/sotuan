@@ -18,6 +18,16 @@ describe('wrapTextLines', () => {
     const lines = wrapTextLines(text, 200, 2, fixedCharWidth);
     expect(lines).toEqual(['Dòng 1', 'Dòng 2']);
   });
+
+  it('starts a new line automatically after a sentence period', () => {
+    const text = 'Bé học tập tích cực. Bé tự tin giao tiếp. Bé ăn hết suất.';
+    const lines = wrapTextLines(text, 500, 7, fixedCharWidth);
+    expect(lines).toEqual([
+      'Bé học tập tích cực.',
+      'Bé tự tin giao tiếp.',
+      'Bé ăn hết suất.',
+    ]);
+  });
 });
 
 describe('buildDownloadFilename', () => {
