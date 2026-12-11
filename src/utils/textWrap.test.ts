@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildDownloadFilename, toVietnameseTitleCase, wrapTextLines } from './textWrap';
+import {
+  buildDownloadFilename,
+  layoutDynamicCommentBlocks,
+  toVietnameseTitleCase,
+  wrapTextLines,
+} from './textWrap';
 
 describe('wrapTextLines', () => {
   const fixedCharWidth = (s: string) => s.length * 10;
@@ -27,6 +32,20 @@ describe('wrapTextLines', () => {
       'Bé tự tin giao tiếp.',
       'Bé ăn hết suất.',
     ]);
+  });
+});
+
+describe('layoutDynamicCommentBlocks', () => {
+  const measure = (fontSize: number, str: string) => str.length * (fontSize * 0.52);
+
+  it('places a divider line only after the last wrapped line of each sentence', () => {
+    const text =
+      'Bé rất ngoan. Trong tiết tạo hình về chủ đề Noel, bé sáng tạo bức tranh ông già tuyết mang cá tính riêng.';
+    const res = layoutDynamicCommentBlocks(text, 350, 324, measure);
+    expect(res.lines.length).toBeGreaterThanOrEqual(3);
+    expect(res.lines[0].dividerY).toBeDefined();
+    expect(res.lines[1].dividerY).toBeUndefined();
+    expect(res.lines[res.lines.length - 1].dividerY).toBeDefined();
   });
 });
 

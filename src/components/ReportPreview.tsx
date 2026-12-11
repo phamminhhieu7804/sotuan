@@ -8,7 +8,7 @@ import {
   type TextSlot,
 } from '../types/report';
 import { buildReportTexts } from '../utils/reportContent';
-import { wrapTextLines } from '../utils/textWrap';
+import { layoutDynamicCommentBlocks } from '../utils/textWrap';
 
 interface ReportPreviewProps {
   form: ReportFormData;
@@ -54,19 +54,21 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   }, []);
 
   const box = layout.commentBox;
-  const getCommentLines = (): string[] => {
+  const getDynamicComments = () => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    if (!ctx) return (form.comment ?? '').split('\n').slice(0, layout.ruledLinesY.length);
-    ctx.font = `${box.weight} ${box.fontSize}px 'Nunito', 'Quicksand', sans-serif`;
-    return wrapTextLines(
+    return layoutDynamicCommentBlocks(
       form.comment ?? '',
       box.maxWidth,
-      layout.ruledLinesY.length,
-      (s) => ctx.measureText(s).width,
+      box.maxHeight,
+      (fontSize, str) => {
+        if (!ctx) return str.length * fontSize * 0.55;
+        ctx.font = `${box.weight} ${fontSize}px 'Nunito', 'Quicksand', sans-serif`;
+        return ctx.measureText(str).width;
+      },
     );
   };
-  const commentLines = getCommentLines();
+  const commentLayout = getDynamicComments();
   const avatarSlot = layout.avatarSlot;
   const avatarSrc = photos.avatar;
   const texts = buildReportTexts(form);
@@ -172,21 +174,33 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
             <OverlayText text={texts.dateRange} slot={layout.dateRange} />
             <OverlayText text={texts.teachers} slot={layout.teachers} />
 
-            {commentLines.map((line, idx) => (
-              <div
-                key={idx}
-                className="overlay-text comment-line"
-                style={{
-                  left: box.x,
-                  top: layout.ruledLinesY[idx] - box.baselineOffset - Math.round(box.fontSize * 0.8),
-                  width: box.maxWidth,
-                  fontSize: box.fontSize,
-                  fontWeight: box.weight,
-                  color: box.color,
-                }}
-              >
-                {line}
-              </div>
+            {commentLayout.lines.map((line, idx) => (
+              <React.Fragment key={idx}>
+                <div
+                  className="overlay-text comment-line"
+                  style={{
+                    left: box.x,
+                    top: box.topY + line.y - Math.round(commentLayout.fontSize * 0.8),
+                    width: box.maxWidth,
+                    fontSize: commentLayout.fontSize,
+                    fontWeight: box.weight,
+                    color: box.color,
+                  }}
+                >
+                  {line.text}
+                </div>
+                {line.dividerY !== undefined && (
+                  <div
+                    className="comment-divider-line"
+                    style={{
+                      left: box.x,
+                      top: box.topY + line.dividerY,
+                      width: box.maxWidth,
+                      backgroundColor: box.dividerColor,
+                    }}
+                  />
+                )}
+              </React.Fragment>
             ))}
           </div>
         </div>

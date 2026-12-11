@@ -43,6 +43,94 @@ export function wrapTextLines(
   return result.slice(0, maxLines);
 }
 
+export interface CommentLineLayout {
+  text: string;
+  y: number;
+  dividerY?: number;
+}
+
+export interface DynamicCommentLayout {
+  fontSize: number;
+  lines: CommentLineLayout[];
+}
+
+function wrapSingleParagraph(
+  paragraph: string,
+  maxWidth: number,
+  measureWidth: (str: string) => number,
+): string[] {
+  const words = paragraph.trim().split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (measureWidth(candidate) <= maxWidth || !current) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+/**
+ * Dynamically sizes and wraps comment sentences so each sentence/paragraph
+ * gets its own horizontal divider line underneath without overflowing maxHeight.
+ */
+export function layoutDynamicCommentBlocks(
+  text: string,
+  maxWidth: number,
+  maxHeight: number,
+  measureWidthForFontSize: (fontSize: number, str: string) => number,
+): DynamicCommentLayout {
+  if (!text.trim()) return { fontSize: 23, lines: [] };
+
+  const withPeriodBreaks = text.replace(/([^\d.])\.(?![.\d\r\n]|$)[ \t]*/g, '$1.\n');
+  const paragraphs = withPeriodBreaks
+    .split(/\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const candidateSizes = [23, 21, 19, 17];
+  let fallback: DynamicCommentLayout = { fontSize: 17, lines: [] };
+
+  for (const fontSize of candidateSizes) {
+    const lineStep = Math.round(fontSize * 1.42);
+    const dividerOffset = Math.round(fontSize * 0.45);
+    const paragraphGap = Math.round(fontSize * 0.55);
+    const lines: CommentLineLayout[] = [];
+    let currentY = fontSize;
+
+    for (const para of paragraphs) {
+      const wrapped = wrapSingleParagraph(para, maxWidth, (s) =>
+        measureWidthForFontSize(fontSize, s),
+      );
+      wrapped.forEach((lineText, idx) => {
+        const isLast = idx === wrapped.length - 1;
+        lines.push({
+          text: lineText,
+          y: currentY,
+          ...(isLast ? { dividerY: currentY + dividerOffset } : {}),
+        });
+        currentY += isLast ? lineStep + paragraphGap : lineStep;
+      });
+    }
+
+    const lastDivider = lines[lines.length - 1]?.dividerY ?? currentY;
+    fallback = { fontSize, lines };
+    if (lastDivider <= maxHeight) {
+      return fallback;
+    }
+  }
+
+  return {
+    fontSize: fallback.fontSize,
+    lines: fallback.lines.filter((line) => (line.dividerY ?? line.y) <= maxHeight),
+  };
+}
+
 /**
  * Formats a Vietnamese full name in Title Case (first letter of each word capitalized).
  */

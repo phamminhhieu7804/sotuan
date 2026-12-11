@@ -6,7 +6,7 @@ import {
   type TextSlot,
 } from '../types/report';
 import { buildReportTexts } from './reportContent';
-import { buildDownloadFilename, wrapTextLines } from './textWrap';
+import { buildDownloadFilename, layoutDynamicCommentBlocks } from './textWrap';
 
 const EXPORT_SCALE = 2;
 const FONT_FAMILY = "'Nunito', 'Quicksand', sans-serif";
@@ -98,18 +98,31 @@ async function renderReportCanvas(
   drawTextSlot(ctx, texts.teachers, layout.teachers);
 
   const box = layout.commentBox;
-  ctx.font = `${box.weight} ${box.fontSize}px ${FONT_FAMILY}`;
-  ctx.fillStyle = box.color;
-  ctx.textBaseline = 'alphabetic';
-  const lines = wrapTextLines(
+  const commentLayout = layoutDynamicCommentBlocks(
     form.comment ?? '',
     box.maxWidth,
-    layout.ruledLinesY.length,
-    (str) => ctx.measureText(str).width,
+    box.maxHeight,
+    (fontSize, str) => {
+      ctx.font = `${box.weight} ${fontSize}px ${FONT_FAMILY}`;
+      return ctx.measureText(str).width;
+    },
   );
-  lines.forEach((line, idx) => {
-    ctx.fillText(line, box.x, layout.ruledLinesY[idx] - box.baselineOffset, box.maxWidth);
-  });
+
+  ctx.font = `${box.weight} ${commentLayout.fontSize}px ${FONT_FAMILY}`;
+  ctx.textBaseline = 'alphabetic';
+  for (const line of commentLayout.lines) {
+    ctx.fillStyle = box.color;
+    ctx.fillText(line.text, box.x, box.topY + line.y, box.maxWidth);
+    if (line.dividerY !== undefined) {
+      const yPos = box.topY + line.dividerY;
+      ctx.strokeStyle = box.dividerColor;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(box.x, yPos);
+      ctx.lineTo(box.x + box.maxWidth, yPos);
+      ctx.stroke();
+    }
+  }
 
   return canvas;
 }

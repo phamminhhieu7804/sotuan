@@ -541,9 +541,44 @@ body {
 
 .saved-card-top {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-card-actions {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.action-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 28px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+}
+
+.action-chip-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.action-chip-btn.danger {
+  color: #ef4444;
+  border-color: #fecaca;
+}
+
+.action-chip-btn.danger:hover {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .done-check-label {
@@ -559,12 +594,6 @@ body {
 .saved-card.is-done .saved-student-name {
   text-decoration: line-through;
   color: #15803d;
-}
-
-.saved-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 .icon-btn-neutral {
@@ -818,6 +847,12 @@ body {
   text-overflow: ellipsis;
   pointer-events: none;
   line-height: 1;
+}
+
+.comment-divider-line {
+  position: absolute;
+  height: 1.25px;
+  pointer-events: none;
 }
 
 .date-pill-overlay {

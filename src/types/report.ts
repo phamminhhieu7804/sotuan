@@ -33,15 +33,14 @@ export interface TemplateLayout {
   schoolYear: TextSlot;
   dateRange: TextSlot;
   teachers: TextSlot;
-  ruledLinesY: number[];
   commentBox: {
     x: number;
+    topY: number;
     maxWidth: number;
-    fontSize: number;
+    maxHeight: number;
     weight: number;
     color: string;
-    /** Distance between the ruled line and the text baseline. */
-    baselineOffset: number;
+    dividerColor: string;
   };
 }
 
@@ -144,13 +143,13 @@ export const TEMPLATE_LAYOUT: TemplateLayout = {
     weight: 800,
     color: '#0a3d91',
   },
-  ruledLinesY: [369, 416, 463, 505, 547, 594, 640],
   commentBox: {
     x: 152,
-    maxWidth: 735,
-    fontSize: 24,
+    topY: 330,
+    maxWidth: 745,
+    maxHeight: 324,
     weight: 600,
     color: '#1e2f55',
-    baselineOffset: 8,
+    dividerColor: '#8d99ae',
   },
 };

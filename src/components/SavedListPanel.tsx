@@ -59,7 +59,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                 <div className="saved-card-actions">
                   <button
                     type="button"
-                    className="icon-btn-neutral"
+                    className="action-chip-btn"
                     onClick={() => void downloadReportPng(item.form, item.photos)}
                     title="Tải ảnh phiếu này (PNG) để gửi thủ công"
                   >
@@ -67,7 +67,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                   </button>
                   <button
                     type="button"
-                    className="icon-btn-neutral"
+                    className="action-chip-btn"
                     onClick={() => onLoadItem(item)}
                     title="Mở lại phiếu này để sửa"
                   >
@@ -75,7 +75,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                   </button>
                   <button
                     type="button"
-                    className="icon-btn-danger"
+                    className="action-chip-btn danger"
                     onClick={() => onDeleteItem(item.id)}
                     title="Xóa khỏi danh sách"
                   >
