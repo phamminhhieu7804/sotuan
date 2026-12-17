@@ -10,7 +10,7 @@ export function wrapTextLines(
 ): string[] {
   if (!text.trim()) return [];
 
-  const withPeriodBreaks = text.replace(/([^\d.])\.(?![.\d\r\n]|$)[ \t]*/g, '$1.\n');
+  const withPeriodBreaks = text.replace(/\.(?![.\d\r\n]|$)[ \t]*/g, '.\n');
   const paragraphs = withPeriodBreaks.split(/\r?\n/);
   const result: string[] = [];
 
@@ -84,17 +84,19 @@ export function layoutDynamicCommentBlocks(
   maxWidth: number,
   maxHeight: number,
   measureWidthForFontSize: (fontSize: number, str: string) => number,
+  maxBlocks = 10,
 ): DynamicCommentLayout {
   if (!text.trim()) return { fontSize: 23, lines: [] };
 
-  const withPeriodBreaks = text.replace(/([^\d.])\.(?![.\d\r\n]|$)[ \t]*/g, '$1.\n');
+  const withPeriodBreaks = text.replace(/\.(?![.\d\r\n]|$)[ \t]*/g, '.\n');
   const paragraphs = withPeriodBreaks
     .split(/\r?\n/)
     .map((p) => p.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, maxBlocks);
 
-  const candidateSizes = [23, 21, 19, 17];
-  let fallback: DynamicCommentLayout = { fontSize: 17, lines: [] };
+  const candidateSizes = [23, 21, 19, 17, 15];
+  let fallback: DynamicCommentLayout = { fontSize: 15, lines: [] };
 
   for (const fontSize of candidateSizes) {
     const lineStep = Math.round(fontSize * 1.42);
@@ -125,10 +127,30 @@ export function layoutDynamicCommentBlocks(
     }
   }
 
-  return {
-    fontSize: fallback.fontSize,
-    lines: fallback.lines.filter((line) => (line.dividerY ?? line.y) <= maxHeight),
-  };
+  return fallback;
+}
+
+/**
+ * Computes dynamic card height so bottom white padding always matches the top
+ * padding (~54px), dynamically adjusting up to 10 lines.
+ */
+export function computeDynamicCardHeight(
+  lines: CommentLineLayout[],
+  topY: number,
+  fullHeight: number,
+  minHeight: number,
+): number {
+  if (lines.length === 0) return minHeight;
+
+  const last = lines[lines.length - 1];
+  const lastContentBottom = topY + (last.dividerY ?? last.y + 8);
+  const desired = Math.round(lastContentBottom + 54 + 57);
+  const dividerCount = lines.filter((line) => line.dividerY !== undefined).length;
+
+  if (dividerCount > 10) {
+    return Math.max(fullHeight, desired);
+  }
+  return Math.max(minHeight, desired);
 }
 
 /**

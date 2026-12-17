@@ -354,6 +354,13 @@ export function App() {
     });
   };
 
+  const handleClearAllSaved = () => {
+    if (!window.confirm('Bạn có chắc muốn xóa tất cả phiếu trong danh sách đã lưu?')) return;
+    setEditingSavedId(null);
+    setSavedReports([]);
+    saveSavedReports([]);
+  };
+
   const executeShare = async (
     targetForm: ReportFormData,
     targetPhotos: PhotoMap,
@@ -465,6 +472,7 @@ export function App() {
             onLoadItem={handleLoadSavedItem}
             onDeleteItem={handleDeleteSavedItem}
             onShareItem={handleShareSavedItem}
+            onClearAll={handleClearAllSaved}
           />
         </aside>
       )}

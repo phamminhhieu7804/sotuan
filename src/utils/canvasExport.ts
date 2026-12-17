@@ -6,7 +6,7 @@ import {
   type TextSlot,
 } from '../types/report';
 import { buildReportTexts } from './reportContent';
-import { buildDownloadFilename, layoutDynamicCommentBlocks } from './textWrap';
+import { buildDownloadFilename, computeDynamicCardHeight, layoutDynamicCommentBlocks } from './textWrap';
 
 const EXPORT_SCALE = 2;
 const FONT_FAMILY = "'Nunito', 'Quicksand', sans-serif";
@@ -74,9 +74,31 @@ async function renderReportCanvas(
   }
 
   const layout = TEMPLATE_LAYOUT;
+  const probeCanvas = document.createElement('canvas');
+  const probeCtx = probeCanvas.getContext('2d');
+  const box = layout.commentBox;
+  const commentLayout = layoutDynamicCommentBlocks(
+    form.comment ?? '',
+    box.maxWidth,
+    box.maxHeight,
+    (fontSize, str) => {
+      if (!probeCtx) return str.length * fontSize * 0.55;
+      probeCtx.font = `${box.weight} ${fontSize}px ${FONT_FAMILY}`;
+      return probeCtx.measureText(str).width;
+    },
+  );
+
+  const cardHeight = computeDynamicCardHeight(
+    commentLayout.lines,
+    box.topY,
+    layout.height,
+    layout.minHeight,
+  );
+  const middleH = Math.max(0, cardHeight - layout.topSliceH - layout.bottomSliceH);
+
   const canvas = document.createElement('canvas');
   canvas.width = layout.width * EXPORT_SCALE;
-  canvas.height = layout.height * EXPORT_SCALE;
+  canvas.height = cardHeight * EXPORT_SCALE;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Trình duyệt không hỗ trợ xuất ảnh Canvas.');
@@ -84,7 +106,45 @@ async function renderReportCanvas(
   ctx.scale(EXPORT_SCALE, EXPORT_SCALE);
 
   const bgImg = await loadHtmlImage(layout.templateUrl);
-  ctx.drawImage(bgImg, 0, 0, layout.width, layout.height);
+  if (cardHeight === layout.height) {
+    ctx.drawImage(bgImg, 0, 0, layout.width, layout.height);
+  } else {
+    ctx.drawImage(
+      bgImg,
+      0,
+      0,
+      layout.width,
+      layout.topSliceH,
+      0,
+      0,
+      layout.width,
+      layout.topSliceH,
+    );
+    if (middleH > 0) {
+      ctx.drawImage(
+        bgImg,
+        0,
+        layout.midSampleY,
+        layout.width,
+        layout.midSampleH,
+        0,
+        layout.topSliceH,
+        layout.width,
+        middleH,
+      );
+    }
+    ctx.drawImage(
+      bgImg,
+      0,
+      layout.bottomSliceY,
+      layout.width,
+      layout.bottomSliceH,
+      0,
+      layout.topSliceH + middleH,
+      layout.width,
+      layout.bottomSliceH,
+    );
+  }
 
   if (photos.avatar) {
     const photoImg = await loadHtmlImage(photos.avatar);
@@ -95,18 +155,10 @@ async function renderReportCanvas(
   drawTextSlot(ctx, texts.studentName, layout.studentName);
   drawTextSlot(ctx, texts.schoolYear, layout.schoolYear);
   drawTextSlot(ctx, texts.dateRange, layout.dateRange);
-  drawTextSlot(ctx, texts.teachers, layout.teachers);
-
-  const box = layout.commentBox;
-  const commentLayout = layoutDynamicCommentBlocks(
-    form.comment ?? '',
-    box.maxWidth,
-    box.maxHeight,
-    (fontSize, str) => {
-      ctx.font = `${box.weight} ${fontSize}px ${FONT_FAMILY}`;
-      return ctx.measureText(str).width;
-    },
-  );
+  drawTextSlot(ctx, texts.teachers, {
+    ...layout.teachers,
+    y: cardHeight - (layout.height - layout.teachers.y),
+  });
 
   ctx.font = `${box.weight} ${commentLayout.fontSize}px ${FONT_FAMILY}`;
   ctx.textBaseline = 'alphabetic';

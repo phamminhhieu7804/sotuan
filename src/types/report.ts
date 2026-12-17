@@ -27,6 +27,12 @@ export interface TextSlot {
 export interface TemplateLayout {
   width: number;
   height: number;
+  minHeight: number;
+  topSliceH: number;
+  midSampleY: number;
+  midSampleH: number;
+  bottomSliceY: number;
+  bottomSliceH: number;
   templateUrl: string;
   avatarSlot: PhotoSlotConfig;
   studentName: TextSlot;
@@ -96,6 +102,12 @@ export interface SharedTemplateData {
 export const TEMPLATE_LAYOUT: TemplateLayout = {
   width: 1024,
   height: 726,
+  minHeight: 531,
+  topSliceH: 325,
+  midSampleY: 325,
+  midSampleH: 195,
+  bottomSliceY: 520,
+  bottomSliceH: 206,
   templateUrl: '/templates/report.png',
   avatarSlot: {
     id: 'avatar',
@@ -147,7 +159,7 @@ export const TEMPLATE_LAYOUT: TemplateLayout = {
     x: 152,
     topY: 330,
     maxWidth: 745,
-    maxHeight: 324,
+    maxHeight: 420,
     weight: 600,
     color: '#1e2f55',
     dividerColor: '#8d99ae',

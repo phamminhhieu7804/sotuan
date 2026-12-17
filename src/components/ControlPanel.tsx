@@ -119,7 +119,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <div className="field-group">
-          <label htmlFor="comment">Nhận xét của cô (tối đa 9 dòng)</label>
+          <label htmlFor="comment">Nhận xét của cô (tối đa 10 gạch)</label>
           <textarea
             id="comment"
             rows={4}

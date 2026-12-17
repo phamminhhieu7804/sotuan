@@ -11,6 +11,7 @@ interface SavedListPanelProps {
   onLoadItem: (item: SavedStudentReport) => void;
   onDeleteItem: (id: string) => void;
   onShareItem: (item: SavedStudentReport) => void;
+  onClearAll: () => void;
 }
 
 export const SavedListPanel: React.FC<SavedListPanelProps> = ({
@@ -20,6 +21,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   onLoadItem,
   onDeleteItem,
   onShareItem,
+  onClearAll,
 }) => {
   const doneCount = items.filter((item) => item.done).length;
 
@@ -27,9 +29,20 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
     <section className="saved-section">
       <div className="saved-panel-header">
         <h2>Danh sách đã lưu ({items.length})</h2>
-        <span className="done-counter">
-          Đã làm: {doneCount}/{items.length}
-        </span>
+        <div className="saved-header-right">
+          <span className="done-counter">
+            Đã làm: {doneCount}/{items.length}
+          </span>
+          <button
+            type="button"
+            className="btn-clear-all"
+            onClick={onClearAll}
+            title="Xóa tất cả danh sách đã lưu"
+          >
+            <Trash2 size={12} />
+            Xóa hết
+          </button>
+        </div>
       </div>
 
       <div className="saved-list">

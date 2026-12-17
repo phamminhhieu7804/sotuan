@@ -8,7 +8,7 @@ import {
   type TextSlot,
 } from '../types/report';
 import { buildReportTexts } from '../utils/reportContent';
-import { layoutDynamicCommentBlocks } from '../utils/textWrap';
+import { computeDynamicCardHeight, layoutDynamicCommentBlocks } from '../utils/textWrap';
 
 interface ReportPreviewProps {
   form: ReportFormData;
@@ -69,6 +69,17 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
     );
   };
   const commentLayout = getDynamicComments();
+  const cardHeight = computeDynamicCardHeight(
+    commentLayout.lines,
+    box.topY,
+    layout.height,
+    layout.minHeight,
+  );
+  const middleH = Math.max(0, cardHeight - layout.topSliceH - layout.bottomSliceH);
+  const teachersSlot: TextSlot = {
+    ...layout.teachers,
+    y: cardHeight - (layout.height - layout.teachers.y),
+  };
   const avatarSlot = layout.avatarSlot;
   const avatarSrc = photos.avatar;
   const texts = buildReportTexts(form);
@@ -119,25 +130,80 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
           className="preview-stage-sizer"
           style={{
             width: layout.width * scale,
-            height: layout.height * scale,
+            height: cardHeight * scale,
           }}
         >
           <div
             className="report-canvas"
             style={{
               width: layout.width,
-              height: layout.height,
+              height: cardHeight,
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
             }}
           >
-            <img
-              src={layout.templateUrl}
-              alt="Mẫu Student Progress Report"
-              className="template-bg"
-              style={{ width: layout.width, height: layout.height }}
-              draggable={false}
-            />
+            {cardHeight === layout.height ? (
+              <img
+                src={layout.templateUrl}
+                alt="Mẫu Student Progress Report"
+                className="template-bg"
+                style={{ width: layout.width, height: layout.height }}
+                draggable={false}
+              />
+            ) : (
+              <>
+                <div style={{ width: layout.width, height: layout.topSliceH, overflow: 'hidden' }}>
+                  <img
+                    src={layout.templateUrl}
+                    alt="Mẫu Student Progress Report"
+                    className="template-bg"
+                    style={{ width: layout.width, height: layout.height, marginTop: 0 }}
+                    draggable={false}
+                  />
+                </div>
+                {middleH > 0 && (
+                  <div style={{ width: layout.width, height: middleH, overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        width: layout.width,
+                        height: layout.midSampleH,
+                        overflow: 'hidden',
+                        transform: `scaleY(${middleH / layout.midSampleH})`,
+                        transformOrigin: 'top left',
+                      }}
+                    >
+                      <img
+                        src={layout.templateUrl}
+                        alt=""
+                        className="template-bg"
+                        style={{ width: layout.width, height: layout.height, marginTop: -layout.midSampleY }}
+                        draggable={false}
+                      />
+                    </div>
+                  </div>
+                )}
+                <div style={{ width: layout.width, height: layout.bottomSliceH, overflow: 'hidden' }}>
+                  <img
+                    src={layout.templateUrl}
+                    alt=""
+                    className="template-bg"
+                    style={{ width: layout.width, height: layout.height, marginTop: -layout.bottomSliceY }}
+                    draggable={false}
+                  />
+                </div>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 145,
+                    top: layout.topSliceH,
+                    width: 760,
+                    height: middleH,
+                    background: '#ffffff',
+                    pointerEvents: 'none',
+                  }}
+                />
+              </>
+            )}
 
             <label
               className={`slot-overlay ${avatarSrc ? 'has-photo' : ''}`}
@@ -172,7 +238,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
             <OverlayText text={texts.studentName} slot={layout.studentName} />
             <OverlayText text={texts.schoolYear} slot={layout.schoolYear} />
             <OverlayText text={texts.dateRange} slot={layout.dateRange} />
-            <OverlayText text={texts.teachers} slot={layout.teachers} />
+            <OverlayText text={texts.teachers} slot={teachersSlot} />
 
             {commentLayout.lines.map((line, idx) => (
               <React.Fragment key={idx}>
