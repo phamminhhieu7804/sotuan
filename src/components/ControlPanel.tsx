@@ -1,11 +1,12 @@
 import React from 'react';
-import { Save, Check } from 'lucide-react';
+import { Cloud, CloudOff, Save, Check } from 'lucide-react';
 import type {
   ExcelStudentRow,
   PhotoMap,
   PhotoSlotId,
   ReportFormData,
 } from '../types/report';
+import type { FirebaseSyncState } from '../utils/firebaseSync';
 import { ExcelImportBox } from './ExcelImportBox';
 import { MatchStatusPanel } from './MatchStatusPanel';
 import { PhotoSlotGrid } from './PhotoSlotGrid';
@@ -23,6 +24,8 @@ interface ControlPanelProps {
     comments: boolean;
   };
   saveStatus: 'idle' | 'saved' | 'error';
+  firebaseSyncState: FirebaseSyncState;
+  firebaseError: string | null;
   onChangeField: <K extends keyof ReportFormData>(key: K, value: ReportFormData[K]) => void;
   onImportExcel: (file: File) => void;
   onImportStudentPhotos: (file: File) => void;
@@ -43,6 +46,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   wordStatus,
   importedFlags,
   saveStatus,
+  firebaseSyncState,
+  firebaseError,
   onChangeField,
   onImportExcel,
   onImportStudentPhotos,
@@ -58,6 +63,22 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       <div className="panel-header">
         <h1>Phiếu Nhận Xét Cuối Tuần</h1>
         <p>Nhập thông tin, thêm ảnh đại diện và chia sẻ/lưu phiếu</p>
+        <div
+          className={`firebase-badge ${firebaseSyncState}`}
+          title={firebaseError ?? 'Firebase không cần đăng nhập'}
+        >
+          {firebaseSyncState === 'connected' || firebaseSyncState === 'connecting' ? (
+            <Cloud size={12} />
+          ) : (
+            <CloudOff size={12} />
+          )}
+          <span>
+            {firebaseSyncState === 'connected' && 'Firebase đã kết nối (không cần đăng nhập)'}
+            {firebaseSyncState === 'connecting' && 'Đang kết nối Firebase...'}
+            {firebaseSyncState === 'error' && 'Firebase lỗi quyền Firestore (đang lưu trên máy)'}
+            {firebaseSyncState === 'disabled' && 'Chưa cấu hình Firebase (đang lưu trên máy)'}
+          </span>
+        </div>
       </div>
 
       <section className="panel-section highlight-box">

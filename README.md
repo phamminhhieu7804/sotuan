@@ -10,6 +10,8 @@
 - **Tải phiếu về (PNG)**: xuất ảnh độ phân giải cao (`2048 x 1448`) đúng chuẩn bố cục.
 
 ## Chạy cục bộ
+1. Sao chép `.env.example` thành `.env` và điền thông số Firebase (`VITE_FIREBASE_*`) nếu cần đồng bộ Firestore + Analytics không cần đăng nhập (nếu bỏ trống app vẫn hoạt động qua `localStorage`).
+2. Cài đặt và khởi chạy:
 ```bash
 npm install
 npm run dev

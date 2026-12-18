@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ControlPanel } from './components/ControlPanel';
 import { ReportPreview } from './components/ReportPreview';
 import { SavedListPanel } from './components/SavedListPanel';
@@ -12,6 +12,18 @@ import type {
 } from './types/report';
 import { copyReportImageToClipboard, downloadReportPng, shareReportImage } from './utils/canvasExport';
 import { buildZaloUrl, parseExcelFile } from './utils/excelParser';
+import { readFirebaseConfigFromEnv } from './lib/firebase';
+import {
+  bootFirebaseServices,
+  subscribeSavedReports,
+  subscribeSharedInfo,
+  syncClearAllSavedReports,
+  syncDeleteSavedReport,
+  syncSaveSharedInfo,
+  syncToggleSavedReportDone,
+  syncUpsertSavedReport,
+  type FirebaseSyncState,
+} from './utils/firebaseSync';
 import { readAndResizeImage } from './utils/imageLoader';
 import {
   applySharedToForm,
@@ -73,6 +85,47 @@ export function App() {
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const [isExporting, setIsExporting] = useState(false);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
+  const [firebaseSyncState, setFirebaseSyncState] = useState<FirebaseSyncState>(() =>
+    readFirebaseConfigFromEnv() ? 'connecting' : 'disabled',
+  );
+  const [firebaseError, setFirebaseError] = useState<string | null>(null);
+  const migratedLocalRef = useRef(false);
+
+  useEffect(() => {
+    const enabled = bootFirebaseServices();
+    if (!enabled) return;
+
+    const unsubReports = subscribeSavedReports(
+      (remoteItems) => {
+        if (!migratedLocalRef.current) {
+          migratedLocalRef.current = true;
+          const localItems = loadSavedReports();
+          if (remoteItems.length === 0 && localItems.length > 0) {
+            for (const item of localItems) {
+              void syncUpsertSavedReport(item).catch(() => {});
+            }
+            return;
+          }
+        }
+        setSavedReports(remoteItems);
+        saveSavedReports(remoteItems);
+      },
+      (state, message) => {
+        setFirebaseSyncState(state);
+        setFirebaseError(message ?? null);
+      },
+    );
+
+    const unsubShared = subscribeSharedInfo((shared) => {
+      saveSharedInfo(shared);
+      setForm((prev) => applySharedToForm(prev, shared));
+    });
+
+    return () => {
+      unsubReports?.();
+      unsubShared?.();
+    };
+  }, []);
 
   const excelStudents = buildMatchedStudentList(excelPool, photoPool, commentPool).students;
   const editingItem = editingSavedId
@@ -251,6 +304,10 @@ export function App() {
     const payload = extractSharedData(form);
     const ok = saveSharedInfo(payload);
     setSaveStatus(ok ? 'saved' : 'error');
+    void syncSaveSharedInfo(payload).catch((err) => {
+      setFirebaseSyncState('error');
+      setFirebaseError(err instanceof Error ? err.message : 'Lỗi đồng bộ Firebase');
+    });
     window.setTimeout(() => setSaveStatus('idle'), 2500);
   };
 
@@ -287,12 +344,21 @@ export function App() {
       photos: { ...targetPhotos },
     };
 
+    const targetId =
+      editingSavedId ?? `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const targetItem: SavedStudentReport = { id: targetId, ...payload };
+
     setSavedReports((prev) => {
       const next = editingSavedId
         ? prev.map((item) => (item.id === editingSavedId ? { ...item, ...payload } : item))
-        : [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, ...payload }, ...prev];
+        : [targetItem, ...prev];
       saveSavedReports(next);
       return next;
+    });
+
+    void syncUpsertSavedReport(targetItem).catch((err) => {
+      setFirebaseSyncState('error');
+      setFirebaseError(err instanceof Error ? err.message : 'Lỗi lưu Firebase');
     });
   };
 
@@ -315,11 +381,19 @@ export function App() {
   };
 
   const handleToggleDone = (id: string) => {
+    let toggledDone: boolean | null = null;
     setSavedReports((prev) => {
-      const next = prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item));
+      const next = prev.map((item) => {
+        if (item.id !== id) return item;
+        toggledDone = !item.done;
+        return { ...item, done: toggledDone };
+      });
       saveSavedReports(next);
       return next;
     });
+    if (toggledDone !== null) {
+      void syncToggleSavedReportDone(id, toggledDone).catch(() => {});
+    }
   };
 
   const handleLoadSavedItem = (item: SavedStudentReport) => {
@@ -352,13 +426,16 @@ export function App() {
       saveSavedReports(next);
       return next;
     });
+    void syncDeleteSavedReport(id).catch(() => {});
   };
 
   const handleClearAllSaved = () => {
     if (!window.confirm('Bạn có chắc muốn xóa tất cả phiếu trong danh sách đã lưu?')) return;
+    const ids = savedReports.map((item) => item.id);
     setEditingSavedId(null);
     setSavedReports([]);
     saveSavedReports([]);
+    void syncClearAllSavedReports(ids).catch(() => {});
   };
 
   const executeShare = async (
@@ -429,6 +506,7 @@ export function App() {
       saveSavedReports(next);
       return next;
     });
+    void syncToggleSavedReportDone(item.id, true).catch(() => {});
   };
 
   return (
@@ -442,6 +520,8 @@ export function App() {
         wordStatus={wordStatus}
         importedFlags={importedFlags}
         saveStatus={saveStatus}
+        firebaseSyncState={firebaseSyncState}
+        firebaseError={firebaseError}
         onChangeField={handleChangeField}
         onImportExcel={handleImportExcel}
         onImportStudentPhotos={handleImportStudentPhotos}
