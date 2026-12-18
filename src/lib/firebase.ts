@@ -1,6 +1,12 @@
 import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  type Firestore,
+} from 'firebase/firestore';
 
 export interface FirebaseConfigValues {
   apiKey: string;
@@ -60,14 +66,24 @@ export function getFirebaseApp(): FirebaseApp | null {
 }
 
 /**
- * Returns the Firestore database instance (no login required).
+ * Returns the Firestore database instance configured with auto long-polling
+ * and persistent offline cache so mobile/other networks connect reliably.
  */
 export function getFirebaseDb(): Firestore | null {
   if (cachedDb) return cachedDb;
   const app = getFirebaseApp();
   if (!app) return null;
 
-  cachedDb = getFirestore(app);
+  try {
+    cachedDb = initializeFirestore(app, {
+      experimentalAutoDetectLongPolling: true,
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    cachedDb = getFirestore(app);
+  }
   return cachedDb;
 }
 

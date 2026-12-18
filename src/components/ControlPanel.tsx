@@ -73,10 +73,10 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <CloudOff size={12} />
           )}
           <span>
-            {firebaseSyncState === 'connected' && 'Firebase đã kết nối (không cần đăng nhập)'}
-            {firebaseSyncState === 'connecting' && 'Đang kết nối Firebase...'}
-            {firebaseSyncState === 'error' && 'Firebase lỗi quyền Firestore (đang lưu trên máy)'}
-            {firebaseSyncState === 'disabled' && 'Chưa cấu hình Firebase (đang lưu trên máy)'}
+            {firebaseSyncState === 'connected' && 'Đã kết nối với máy chủ'}
+            {firebaseSyncState === 'connecting' && 'Đang kết nối tới máy chủ...'}
+            {firebaseSyncState === 'error' && 'Lỗi kết nối máy chủ (đang lưu trên máy)'}
+            {firebaseSyncState === 'disabled' && 'Chưa cấu hình máy chủ (đang lưu trên máy)'}
           </span>
         </div>
       </div>

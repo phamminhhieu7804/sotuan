@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocFromServer,
   onSnapshot,
   orderBy,
   query,
@@ -17,6 +18,7 @@ export type FirebaseSyncState = 'disabled' | 'connecting' | 'connected' | 'error
 const SAVED_COLLECTION = 'saved_reports';
 const APP_STATE_COLLECTION = 'app_state';
 const SHARED_INFO_DOC = 'shared_info';
+const CONNECT_TIMEOUT_MS = 15000;
 
 export function bootFirebaseServices(): boolean {
   const db = getFirebaseDb();
@@ -26,6 +28,7 @@ export function bootFirebaseServices(): boolean {
 
 /**
  * Subscribes to saved reports in Firestore without requiring authentication.
+ * Performs a direct server handshake so other devices confirm connection promptly.
  */
 export function subscribeSavedReports(
   onData: (items: SavedStudentReport[]) => void,
@@ -37,19 +40,50 @@ export function subscribeSavedReports(
     return null;
   }
 
+  let settled = false;
   onStatus('connecting');
+
+  const timeoutId = window.setTimeout(() => {
+    if (!settled) {
+      onStatus('error', 'Hết thời gian chờ kết nối máy chủ');
+    }
+  }, CONNECT_TIMEOUT_MS);
+
+  const markConnected = () => {
+    if (!settled) {
+      settled = true;
+      window.clearTimeout(timeoutId);
+    }
+    onStatus('connected');
+  };
+
+  void getDocFromServer(doc(db, APP_STATE_COLLECTION, SHARED_INFO_DOC))
+    .then(() => markConnected())
+    .catch(() => {
+      // Snapshot listener below handles definitive status/errors
+    });
+
   const q = query(collection(db, SAVED_COLLECTION), orderBy('savedAt', 'desc'));
-  return onSnapshot(
+  const unsub = onSnapshot(
     q,
     (snapshot) => {
       const items = snapshot.docs.map((d) => d.data() as SavedStudentReport);
       onData(items);
-      onStatus('connected');
+      if (!snapshot.metadata.fromCache) {
+        markConnected();
+      }
     },
     (err) => {
+      settled = true;
+      window.clearTimeout(timeoutId);
       onStatus('error', err.message);
     },
   );
+
+  return () => {
+    window.clearTimeout(timeoutId);
+    unsub();
+  };
 }
 
 /**

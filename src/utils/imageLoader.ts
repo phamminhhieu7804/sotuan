@@ -1,7 +1,7 @@
 /**
  * Reads an image file and downscales it to fit within maxDim while preserving aspect ratio.
  */
-export function readAndResizeImage(file: File, maxDim = 900): Promise<string> {
+export function readAndResizeImage(file: File, maxDim = 560): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh.'));
@@ -22,7 +22,7 @@ export function readAndResizeImage(file: File, maxDim = 900): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.88));
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.src = reader.result as string;
     };
