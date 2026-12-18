@@ -170,6 +170,17 @@ export function App() {
     });
   };
 
+  const removeDraftForStudent = (
+    drafts: Record<string, { comment: string; avatar?: string }>,
+    studentName: string,
+  ): Record<string, { comment: string; avatar?: string }> => {
+    const key = normalizeStudentKey(studentName);
+    if (!key || !(key in drafts)) return drafts;
+    const next = { ...drafts };
+    delete next[key];
+    return next;
+  };
+
   const saveCurrentDraft = (
     drafts: Record<string, { comment: string; avatar?: string }>,
   ): Record<string, { comment: string; avatar?: string }> => {
@@ -268,7 +279,7 @@ export function App() {
 
   const handleSelectExcelStudent = (nextIdx: number) => {
     if (nextIdx < 0 || nextIdx >= excelStudents.length) return;
-    const nextDrafts = saveCurrentDraft(studentDrafts);
+    const nextDrafts = editingSavedId ? studentDrafts : saveCurrentDraft(studentDrafts);
     setStudentDrafts(nextDrafts);
     setEditingSavedId(null);
     setSelectedStudentIdx(nextIdx);
@@ -285,6 +296,7 @@ export function App() {
     setExcelError(null);
     setWordStatus(null);
     setImportedFlags({ excel: false, photos: false, comments: false });
+    applyStudentRow(undefined, {});
   };
 
   const handleSelectPhoto = async (slotId: PhotoSlotId, file: File) => {
@@ -365,7 +377,7 @@ export function App() {
   const handleSaveToList = () => {
     const currentName = form.studentName;
     const wasEditing = Boolean(editingSavedId);
-    const nextDrafts = saveCurrentDraft(studentDrafts);
+    const nextDrafts = removeDraftForStudent(studentDrafts, currentName);
     setStudentDrafts(nextDrafts);
     upsertSavedReport(false);
     setEditingSavedId(null);
@@ -412,15 +424,32 @@ export function App() {
 
   const handleCancelEdit = () => {
     setEditingSavedId(null);
-    if (selectedStudentIdx !== null && excelStudents[selectedStudentIdx]) {
-      applyStudentRow(excelStudents[selectedStudentIdx]);
-    }
+    const currentRow =
+      selectedStudentIdx !== null ? excelStudents[selectedStudentIdx] : undefined;
+    applyStudentRow(currentRow, {});
   };
 
   const handleDeleteSavedItem = (id: string) => {
-    if (editingSavedId === id) {
+    const deletedItem = savedReports.find((item) => item.id === id);
+    const deletedKey = deletedItem ? normalizeStudentKey(deletedItem.studentName) : '';
+    const nextDrafts = deletedItem
+      ? removeDraftForStudent(studentDrafts, deletedItem.studentName)
+      : studentDrafts;
+    setStudentDrafts(nextDrafts);
+
+    const isCurrentStudent =
+      deletedKey !== '' && normalizeStudentKey(form.studentName) === deletedKey;
+    if (editingSavedId === id || isCurrentStudent) {
       setEditingSavedId(null);
+      const cleanRow =
+        selectedStudentIdx !== null &&
+        excelStudents[selectedStudentIdx] &&
+        normalizeStudentKey(excelStudents[selectedStudentIdx].studentName) === deletedKey
+          ? excelStudents[selectedStudentIdx]
+          : undefined;
+      applyStudentRow(cleanRow, {});
     }
+
     setSavedReports((prev) => {
       const next = prev.filter((item) => item.id !== id);
       saveSavedReports(next);
@@ -433,8 +462,12 @@ export function App() {
     if (!window.confirm('Bạn có chắc muốn xóa tất cả phiếu trong danh sách đã lưu?')) return;
     const ids = savedReports.map((item) => item.id);
     setEditingSavedId(null);
+    setStudentDrafts({});
     setSavedReports([]);
     saveSavedReports([]);
+    const currentRow =
+      selectedStudentIdx !== null ? excelStudents[selectedStudentIdx] : undefined;
+    applyStudentRow(currentRow, {});
     void syncClearAllSavedReports(ids).catch(() => {});
   };
 
@@ -487,7 +520,7 @@ export function App() {
     const currentForm = { ...form };
     const currentPhotos = { ...photos };
     const wasEditing = Boolean(editingSavedId);
-    const nextDrafts = saveCurrentDraft(studentDrafts);
+    const nextDrafts = removeDraftForStudent(studentDrafts, currentForm.studentName);
     setStudentDrafts(nextDrafts);
     await executeShare(currentForm, currentPhotos);
     upsertSavedReport(true, currentForm, currentPhotos);
