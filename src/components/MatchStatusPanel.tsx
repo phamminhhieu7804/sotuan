@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { Check, AlertCircle } from 'lucide-react';
-import type { ExcelStudentRow } from '../types/report';
+import { AlertCircle, Check } from 'lucide-react';
+import type { StudentRow } from '../types/report';
 
 interface MatchStatusPanelProps {
-  students: ExcelStudentRow[];
+  students: StudentRow[];
   selectedIndex: number | null;
   importedFlags: {
-    excel: boolean;
-    photos: boolean;
     comments: boolean;
+    photos: boolean;
   };
   onSelectStudent: (index: number) => void;
 }
@@ -22,11 +21,10 @@ export const MatchStatusPanel: React.FC<MatchStatusPanelProps> = ({
   const [onlyMissing, setOnlyMissing] = useState(false);
 
   const rowsWithStatus = students.map((row, index) => {
-    const hasExcel = Boolean(row.parentName.trim() || row.phone?.trim());
-    const hasPhoto = Boolean(row.avatar);
     const hasComment = Boolean(row.comment?.trim());
-    const isComplete = hasExcel && hasPhoto && hasComment;
-    return { row, index, hasExcel, hasPhoto, hasComment, isComplete };
+    const hasPhoto = Boolean(row.avatar);
+    const isComplete = hasComment && hasPhoto;
+    return { row, index, hasComment, hasPhoto, isComplete };
   });
 
   const completeCount = rowsWithStatus.filter((r) => r.isComplete).length;
@@ -38,21 +36,18 @@ export const MatchStatusPanel: React.FC<MatchStatusPanelProps> = ({
   return (
     <section className="match-panel">
       <div className="saved-panel-header">
-        <h2>Đối chiếu 3 file</h2>
+        <h2>Đối chiếu 2 file</h2>
         <span className="match-summary-pill">
           Đủ: {completeCount} | Thiếu: {missingCount}
         </span>
       </div>
 
       <div className="file-badges-row">
-        <span className={`file-badge ${importedFlags.excel ? 'ok' : ''}`}>
-          Excel: {students.filter((s) => s.parentName || s.phone).length}
+        <span className={`file-badge ${importedFlags.comments ? 'ok' : ''}`}>
+          NX: {students.filter((s) => s.comment?.trim()).length}
         </span>
         <span className={`file-badge ${importedFlags.photos ? 'ok' : ''}`}>
           Ảnh: {students.filter((s) => s.avatar).length}
-        </span>
-        <span className={`file-badge ${importedFlags.comments ? 'ok' : ''}`}>
-          NX: {students.filter((s) => s.comment?.trim()).length}
         </span>
       </div>
 
@@ -78,20 +73,19 @@ export const MatchStatusPanel: React.FC<MatchStatusPanelProps> = ({
           <thead>
             <tr>
               <th>Tên bé</th>
-              <th>Mẹ</th>
-              <th>Ảnh</th>
               <th>NX</th>
+              <th>Ảnh</th>
             </tr>
           </thead>
           <tbody>
             {visibleRows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="match-empty">
+                <td colSpan={3} className="match-empty">
                   Không có bé nào bị thiếu.
                 </td>
               </tr>
             ) : (
-              visibleRows.map(({ row, index, hasExcel, hasPhoto, hasComment }) => (
+              visibleRows.map(({ row, index, hasComment, hasPhoto }) => (
                 <tr
                   key={index}
                   className={selectedIndex === index ? 'selected' : ''}
@@ -100,13 +94,10 @@ export const MatchStatusPanel: React.FC<MatchStatusPanelProps> = ({
                 >
                   <td className="match-name">{row.studentName}</td>
                   <td>
-                    <StatusIcon ok={hasExcel} />
+                    <StatusIcon ok={hasComment} />
                   </td>
                   <td>
                     <StatusIcon ok={hasPhoto} />
-                  </td>
-                  <td>
-                    <StatusIcon ok={hasComment} />
                   </td>
                 </tr>
               ))

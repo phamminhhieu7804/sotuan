@@ -50,10 +50,8 @@ export interface TemplateLayout {
   };
 }
 
-export interface ExcelStudentRow {
+export interface StudentRow {
   studentName: string;
-  parentName: string;
-  phone?: string;
   comment?: string;
   avatar?: string;
 }
@@ -68,17 +66,19 @@ export interface ReportFormData {
   teacher1: string;
   teacher2: string;
   teacher3: string;
-  parentName: string;
-  phone: string;
+  zaloPhone: string;
+  parentName?: string;
+  phone?: string;
 }
 
 export interface SavedStudentReport {
   id: string;
   studentName: string;
-  parentName: string;
-  phone: string;
+  parentName?: string;
+  phone?: string;
   done: boolean;
   savedAt: string;
+  sentDate?: string;
   form: ReportFormData;
   photos: PhotoMap;
 }
@@ -88,11 +88,12 @@ export interface SharedTemplateData {
   week: string;
   fromDate: string;
   toDate: string;
-  comment: string;
+  comment?: string;
   teacher1: string;
   teacher2: string;
   teacher3: string;
-  parentName: string;
+  zaloPhone: string;
+  parentName?: string;
 }
 
 /**

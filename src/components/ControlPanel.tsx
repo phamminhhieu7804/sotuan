@@ -1,37 +1,35 @@
 import React from 'react';
-import { Cloud, CloudOff, Save, Check } from 'lucide-react';
+import { Check, Cloud, CloudOff, Save } from 'lucide-react';
 import type {
-  ExcelStudentRow,
   PhotoMap,
   PhotoSlotId,
   ReportFormData,
+  StudentRow,
 } from '../types/report';
 import type { FirebaseSyncState } from '../utils/firebaseSync';
-import { ExcelImportBox } from './ExcelImportBox';
 import { MatchStatusPanel } from './MatchStatusPanel';
 import { PhotoSlotGrid } from './PhotoSlotGrid';
+import { WordImportBox } from './WordImportBox';
 
 interface ControlPanelProps {
   form: ReportFormData;
   photos: PhotoMap;
-  excelStudents: ExcelStudentRow[];
+  students: StudentRow[];
   selectedStudentIdx: number | null;
-  excelError: string | null;
+  importError: string | null;
   wordStatus: string | null;
   importedFlags: {
-    excel: boolean;
-    photos: boolean;
     comments: boolean;
+    photos: boolean;
   };
   saveStatus: 'idle' | 'saved' | 'error';
   firebaseSyncState: FirebaseSyncState;
   firebaseError: string | null;
   onChangeField: <K extends keyof ReportFormData>(key: K, value: ReportFormData[K]) => void;
-  onImportExcel: (file: File) => void;
-  onImportStudentPhotos: (file: File) => void;
   onImportWord: (file: File) => void;
-  onSelectExcelStudent: (index: number) => void;
-  onClearExcel: () => void;
+  onImportStudentPhotos: (file: File) => void;
+  onSelectStudent: (index: number) => void;
+  onClearList: () => void;
   onSaveShared: () => void;
   onSelectPhoto: (slotId: PhotoSlotId, file: File) => void;
   onRemovePhoto: (slotId: PhotoSlotId) => void;
@@ -40,20 +38,19 @@ interface ControlPanelProps {
 export const ControlPanel: React.FC<ControlPanelProps> = ({
   form,
   photos,
-  excelStudents,
+  students,
   selectedStudentIdx,
-  excelError,
+  importError,
   wordStatus,
   importedFlags,
   saveStatus,
   firebaseSyncState,
   firebaseError,
   onChangeField,
-  onImportExcel,
-  onImportStudentPhotos,
   onImportWord,
-  onSelectExcelStudent,
-  onClearExcel,
+  onImportStudentPhotos,
+  onSelectStudent,
+  onClearList,
   onSaveShared,
   onSelectPhoto,
   onRemovePhoto,
@@ -82,26 +79,25 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       </div>
 
       <section className="panel-section highlight-box">
-        <h3>Thông tin bé & mẹ</h3>
+        <h3>Thông tin bé</h3>
 
-        <ExcelImportBox
-          students={excelStudents}
+        <WordImportBox
+          students={students}
           selectedIndex={selectedStudentIdx}
-          error={excelError}
+          error={importError}
           wordStatus={wordStatus}
-          onImportFile={onImportExcel}
-          onImportStudentPhotos={onImportStudentPhotos}
           onImportWord={onImportWord}
-          onSelectIndex={onSelectExcelStudent}
-          onClearList={onClearExcel}
+          onImportStudentPhotos={onImportStudentPhotos}
+          onSelectIndex={onSelectStudent}
+          onClearList={onClearList}
         />
 
-        {excelStudents.length > 0 && (
+        {students.length > 0 && (
           <MatchStatusPanel
-            students={excelStudents}
+            students={students}
             selectedIndex={selectedStudentIdx}
             importedFlags={importedFlags}
-            onSelectStudent={onSelectExcelStudent}
+            onSelectStudent={onSelectStudent}
           />
         )}
 
@@ -114,29 +110,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             value={form.studentName}
             onChange={(e) => onChangeField('studentName', e.target.value)}
           />
-        </div>
-
-        <div className="fields-row">
-          <div className="field-group">
-            <label htmlFor="parentName">Họ tên mẹ</label>
-            <input
-              id="parentName"
-              type="text"
-              placeholder="Ví dụ: Hà Thị Như Thuỷ"
-              value={form.parentName}
-              onChange={(e) => onChangeField('parentName', e.target.value)}
-            />
-          </div>
-          <div className="field-group">
-            <label htmlFor="phone">SĐT mẹ (Zalo)</label>
-            <input
-              id="phone"
-              type="text"
-              placeholder="0901991255"
-              value={form.phone}
-              onChange={(e) => onChangeField('phone', e.target.value)}
-            />
-          </div>
         </div>
 
         <div className="field-group">
@@ -208,6 +181,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               onChange={(e) => onChangeField('teacher3', e.target.value)}
             />
           </div>
+        </div>
+
+        <div className="field-group">
+          <label htmlFor="zaloPhone">Số điện thoại người gửi Zalo</label>
+          <input
+            id="zaloPhone"
+            type="tel"
+            placeholder="Ví dụ: 0901234567"
+            value={form.zaloPhone}
+            onChange={(e) => onChangeField('zaloPhone', e.target.value)}
+          />
         </div>
 
         <button type="button" className="btn-save-shared" onClick={onSaveShared}>

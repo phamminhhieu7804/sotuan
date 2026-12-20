@@ -274,3 +274,55 @@ export async function shareReportImage(
 
   return 'cancelled';
 }
+
+/**
+ * Shares multiple report images via Web Share API (mobile) or downloads them sequentially (desktop).
+ */
+export async function shareMultipleReportImages(
+  entries: Array<{ form: ReportFormData; photos: PhotoMap }>,
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (entries.length === 0) return 'cancelled';
+
+  // Render in small parallel batches so mobile share sheets stay fast.
+  const files: File[] = [];
+  for (let i = 0; i < entries.length; i += 4) {
+    const batch = entries.slice(i, i + 4);
+    const rendered = await Promise.all(
+      batch.map(async (entry) => {
+        const canvas = await renderReportCanvas(entry.form, entry.photos);
+        const blob = await canvasToPngBlob(canvas);
+        const filename = buildDownloadFilename(entry.form.studentName);
+        return new File([blob], filename, { type: 'image/png' });
+      }),
+    );
+    files.push(...rendered);
+  }
+
+  if (navigator.canShare?.({ files })) {
+    try {
+      await navigator.share({
+        files,
+        title: `Phiếu nhận xét cuối tuần (${files.length} bé)`,
+      });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+    }
+  }
+
+  for (let i = 0; i < files.length; i++) {
+    const url = URL.createObjectURL(files[i]);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = files[i].name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    if (i < files.length - 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 220));
+    }
+  }
+
+  return 'downloaded';
+}

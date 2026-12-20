@@ -13,12 +13,13 @@ export const DEFAULT_FORM_DATA: ReportFormData = {
   teacher1: 'Dương Thị Thu Hiền',
   teacher2: 'Huỳnh Thị Kiều Linh',
   teacher3: 'Nguyễn Thị Phương Thúy',
+  zaloPhone: '',
   parentName: '',
   phone: '',
 };
 
 /**
- * Extracts reusable class/week fields (excluding studentName and avatar).
+ * Extracts reusable class/week/teacher/sender-Zalo fields (excluding studentName, comment, and avatar).
  */
 export function extractSharedData(
   form: ReportFormData,
@@ -28,11 +29,10 @@ export function extractSharedData(
     week: form.week,
     fromDate: form.fromDate,
     toDate: form.toDate,
-    comment: form.comment,
     teacher1: form.teacher1,
     teacher2: form.teacher2,
     teacher3: form.teacher3,
-    parentName: form.parentName,
+    zaloPhone: form.zaloPhone,
   };
 }
 
@@ -62,7 +62,7 @@ export function loadSharedInfo(): SharedTemplateData | null {
 }
 
 /**
- * Merges saved shared data into current form state while preserving studentName.
+ * Merges saved shared data into current form state while preserving studentName and comment.
  */
 export function applySharedToForm(
   current: ReportFormData,
@@ -72,11 +72,10 @@ export function applySharedToForm(
     ...current,
     className: shared.className ?? '',
     week: shared.week ?? '',
-    comment: shared.comment ?? '',
     teacher1: shared.teacher1 || DEFAULT_FORM_DATA.teacher1,
     teacher2: shared.teacher2 || DEFAULT_FORM_DATA.teacher2,
     teacher3: shared.teacher3 || DEFAULT_FORM_DATA.teacher3,
-    parentName: shared.parentName ?? '',
+    zaloPhone: shared.zaloPhone ?? current.zaloPhone ?? '',
   };
 }
 
