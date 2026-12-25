@@ -50,6 +50,32 @@ export interface TemplateLayout {
   };
 }
 
+export type AppTab = 'photos' | 'reviews' | 'reports';
+
+export type ReviewStatus = 'pending' | 'needs_fix' | 'approved';
+
+export interface StudentPhotoItem {
+  id: string;
+  name: string;
+  nameKey: string;
+  avatar: string;
+  sortOrder: number;
+  updatedAt: string;
+}
+
+export interface WeeklyReviewRow {
+  id: string;
+  weekKey: string;
+  studentId: string;
+  studentName: string;
+  comment: string;
+  status: ReviewStatus;
+  managerNote: string;
+  updatedAt: string;
+  wasRevised?: boolean;
+  revisedAt?: string;
+}
+
 export interface StudentRow {
   studentName: string;
   comment?: string;

@@ -1,7 +1,15 @@
-import type { ReportFormData, SavedStudentReport, SharedTemplateData } from '../types/report';
+import type {
+  ReportFormData,
+  SavedStudentReport,
+  SharedTemplateData,
+  StudentPhotoItem,
+  WeeklyReviewRow,
+} from '../types/report';
 
 const STORAGE_KEY = 'nhan_xet_cuoi_tuan_shared_v2';
 const SAVED_REPORTS_KEY = 'nhan_xet_cuoi_tuan_saved_list_v1';
+const STUDENT_PHOTOS_KEY = 'nhan_xet_cuoi_tuan_student_photos_v1';
+const WEEKLY_REVIEWS_KEY = 'nhan_xet_cuoi_tuan_weekly_reviews_v1';
 
 export const DEFAULT_FORM_DATA: ReportFormData = {
   studentName: '',
@@ -99,5 +107,39 @@ export function saveSavedReports(items: SavedStudentReport[]): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+export function loadStudentPhotosCache(): StudentPhotoItem[] {
+  try {
+    const raw = localStorage.getItem(STUDENT_PHOTOS_KEY);
+    return raw ? (JSON.parse(raw) as StudentPhotoItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveStudentPhotosCache(items: StudentPhotoItem[]): void {
+  try {
+    localStorage.setItem(STUDENT_PHOTOS_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore quota errors; Firestore keeps authoritative copy
+  }
+}
+
+export function loadWeeklyReviewsCache(): WeeklyReviewRow[] {
+  try {
+    const raw = localStorage.getItem(WEEKLY_REVIEWS_KEY);
+    return raw ? (JSON.parse(raw) as WeeklyReviewRow[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveWeeklyReviewsCache(items: WeeklyReviewRow[]): void {
+  try {
+    localStorage.setItem(WEEKLY_REVIEWS_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore quota errors; Firestore keeps authoritative copy
   }
 }

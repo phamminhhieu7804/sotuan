@@ -95,30 +95,15 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
         </span>
         <div className="toolbar-actions">
           {editingName && (
-            <button
-              type="button"
-              className="btn-secondary-sm"
-              onClick={onCancelEdit}
-              title="Hủy chế độ sửa phiếu đã lưu"
-            >
+            <button type="button" className="btn-secondary-sm" onClick={onCancelEdit} title="Hủy chế độ sửa phiếu đã lưu">
               Hủy sửa
             </button>
           )}
-          <button
-            type="button"
-            className="btn-share"
-            disabled={isExporting}
-            onClick={onShare}
-          >
+          <button type="button" className="btn-share" disabled={isExporting} onClick={onShare}>
             <Share2 size={15} />
             {isExporting ? 'Đang xử lý...' : 'Chia sẻ'}
           </button>
-          <button
-            type="button"
-            className="btn-save-list"
-            onClick={onSaveToList}
-            title="Lưu phiếu bé này vào danh sách bên cạnh"
-          >
+          <button type="button" className="btn-save-list" onClick={onSaveToList} title="Lưu phiếu bé này vào danh sách bên cạnh">
             <BookmarkPlus size={15} />
             Lưu
           </button>

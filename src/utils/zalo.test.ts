@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildZaloUrl, normalizeZaloPhone } from './zalo';
+import { buildZaloUrl, normalizeZaloPhone, ZALO_WEB_INBOX_URL } from './zalo';
 
 describe('zalo helpers', () => {
   it('normalizes Vietnamese phone numbers', () => {
@@ -9,8 +9,9 @@ describe('zalo helpers', () => {
     expect(normalizeZaloPhone('')).toBe('');
   });
 
-  it('builds direct Zalo chat URL', () => {
-    expect(buildZaloUrl('0901991255')).toBe('https://chat.zalo.me/0901991255');
+  it('builds Zalo phone shortcut URL and exposes inbox URL', () => {
+    expect(buildZaloUrl('0901991255')).toBe('https://zalo.me/0901991255');
     expect(buildZaloUrl('   ')).toBe('');
+    expect(ZALO_WEB_INBOX_URL).toBe('https://chat.zalo.me/');
   });
 });

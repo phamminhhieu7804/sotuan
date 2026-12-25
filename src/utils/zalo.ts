@@ -13,10 +13,13 @@ export function normalizeZaloPhone(raw: string): string {
   return digits;
 }
 
+export const ZALO_WEB_INBOX_URL = 'https://chat.zalo.me/';
+
 /**
- * Builds a direct Zalo chat URL from a phone number.
+ * Builds a Zalo phone shortcut URL (`https://zalo.me/<phone>`).
+ * Note: `https://chat.zalo.me/` is the Zalo Web inbox and does not accept a phone path.
  */
 export function buildZaloUrl(phone: string): string {
   const normalized = normalizeZaloPhone(phone);
-  return normalized ? `https://chat.zalo.me/${normalized}` : '';
+  return normalized ? `https://zalo.me/${normalized}` : '';
 }

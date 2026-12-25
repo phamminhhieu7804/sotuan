@@ -1,0 +1,123 @@
+import React, { useRef } from 'react';
+import { ChevronLeft, ChevronRight, FileText, Plus, Send, Trash2 } from 'lucide-react';
+import {
+  getWeekDateRangeFromKey,
+  isWithinWeekRetention,
+  MAX_REVIEW_WEEKS,
+  shiftWeekKey,
+} from '../utils/weeklyReviews';
+
+interface ReviewToolbarProps {
+  weekKey: string;
+  currentWeekKey: string;
+  availableWeekKeys: string[];
+  rowCount: number;
+  readyToGenerate: number;
+  onChangeWeek: (weekKey: string) => void;
+  onResetWeek: () => void;
+  onToggleAddForm: () => void;
+  onImportWordComments: (file: File) => void;
+  onOpenGenerateModal: () => void;
+}
+
+export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
+  weekKey,
+  currentWeekKey,
+  availableWeekKeys,
+  rowCount,
+  readyToGenerate,
+  onChangeWeek,
+  onResetWeek,
+  onToggleAddForm,
+  onImportWordComments,
+  onOpenGenerateModal,
+}) => {
+  const wordInputRef = useRef<HTMLInputElement>(null);
+  const prevWeek = shiftWeekKey(weekKey, -1);
+  const nextWeek = shiftWeekKey(weekKey, 1);
+  const canPrev = isWithinWeekRetention(prevWeek, currentWeekKey, MAX_REVIEW_WEEKS);
+  const canNext = weekKey < currentWeekKey;
+  const weekRange = getWeekDateRangeFromKey(weekKey);
+
+  return (
+    <>
+      <div className="workspace-header">
+        <div>
+          <h2>Bảng nhận xét tuần ({weekRange.shortLabel})</h2>
+          <p className="workspace-sub">
+            Tự khớp ảnh theo tên (không phân biệt hoa/thường/dấu). Bấm vào ảnh để bổ sung vào hồ sơ.
+          </p>
+        </div>
+        <div className="week-nav-group">
+          <button type="button" className="btn-icon-sm" disabled={!canPrev} onClick={() => onChangeWeek(prevWeek)} title="Tuần trước">
+            <ChevronLeft size={15} />
+          </button>
+          <select className="week-select" value={weekKey} onChange={(e) => onChangeWeek(e.target.value)}>
+            {availableWeekKeys.map((k) => {
+              const r = getWeekDateRangeFromKey(k);
+              return (
+                <option key={k} value={k}>
+                  {k === currentWeekKey ? `Tuần này (${r.shortLabel})` : `Tuần ${r.shortLabel}`}
+                </option>
+              );
+            })}
+          </select>
+          <button type="button" className="btn-icon-sm" disabled={!canNext} onClick={() => onChangeWeek(nextWeek)} title="Tuần sau">
+            <ChevronRight size={15} />
+          </button>
+        </div>
+      </div>
+
+      <div className="review-toolbar">
+        <button
+          type="button"
+          className="btn-reset-week-square"
+          disabled={rowCount === 0}
+          onClick={() => {
+            if (
+              window.confirm(
+                'Bạn có chắc muốn xóa hết chữ trong ô nhận xét và xóa hết màu trạng thái của tuần này để nhập lại?',
+              )
+            ) {
+              onResetWeek();
+            }
+          }}
+          title="Xóa hết chữ nhận xét và màu trạng thái tuần này"
+          aria-label="Xóa hết nhận xét và màu trạng thái"
+        >
+          <Trash2 size={18} />
+        </button>
+        <button type="button" className="btn-primary-action" onClick={onToggleAddForm}>
+          <Plus size={16} />
+          Thêm bé
+        </button>
+        <button type="button" className="btn-secondary-touch" onClick={() => wordInputRef.current?.click()}>
+          <FileText size={15} />
+          Nhập nhanh từ Word
+        </button>
+        <input
+          ref={wordInputRef}
+          type="file"
+          accept=".docx"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) {
+              onImportWordComments(file);
+              e.target.value = '';
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="btn-generate-approved"
+          disabled={readyToGenerate === 0}
+          onClick={onOpenGenerateModal}
+        >
+          <Send size={15} />
+          Tạo phiếu nhận xét ({readyToGenerate})
+        </button>
+      </div>
+    </>
+  );
+};

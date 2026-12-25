@@ -19,6 +19,7 @@ import {
   MAX_SAVED_DAYS,
   shiftDateKey,
 } from '../utils/savedDateFilter';
+import { toVietnameseTitleCase } from '../utils/textWrap';
 import { buildZaloUrl, normalizeZaloPhone } from '../utils/zalo';
 
 interface SavedListPanelProps {
@@ -219,7 +220,9 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                           onChange={() => toggleSelectId(item.id)}
                         />
                         <span className="saved-student-name">
-                          {item.studentName || '(Chưa nhập tên bé)'}
+                          {item.studentName
+                            ? toVietnameseTitleCase(item.studentName)
+                            : '(Chưa nhập tên bé)'}
                         </span>
                       </label>
                       <button

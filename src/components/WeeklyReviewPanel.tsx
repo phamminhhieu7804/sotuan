@@ -1,0 +1,268 @@
+import React, { useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
+import type { ReviewStatus, StudentPhotoItem, WeeklyReviewRow } from '../types/report';
+import { readAndResizeImage } from '../utils/imageLoader';
+import { normalizeStudentKey } from '../utils/wordParser';
+import { GenerateApprovedModal } from './GenerateApprovedModal';
+import { ReviewRowItem } from './ReviewRowItem';
+import { ReviewToolbar } from './ReviewToolbar';
+
+type FilterMode = 'all' | ReviewStatus | 'revised';
+
+interface WeeklyReviewPanelProps {
+  weekKey: string;
+  currentWeekKey: string;
+  availableWeekKeys: string[];
+  rows: WeeklyReviewRow[];
+  photoLibrary: StudentPhotoItem[];
+  onChangeWeek: (weekKey: string) => void;
+  onAddStudent: (name: string) => Promise<void>;
+  onAttachPhoto: (row: WeeklyReviewRow, avatar: string) => Promise<void>;
+  onImportWordComments: (file: File) => Promise<void>;
+  onSaveComment: (row: WeeklyReviewRow, nextComment: string) => Promise<void>;
+  onApproveRow: (row: WeeklyReviewRow) => Promise<void>;
+  onResetWeek: () => Promise<void>;
+  onFlagNeedsFix: (row: WeeklyReviewRow, note: string) => Promise<void>;
+  onGenerateApproved: (selectedRowIds: string[]) => void;
+  statusMessage: string | null;
+  errorMessage: string | null;
+}
+
+export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
+  weekKey,
+  currentWeekKey,
+  availableWeekKeys,
+  rows,
+  photoLibrary,
+  onChangeWeek,
+  onAddStudent,
+  onAttachPhoto,
+  onImportWordComments,
+  onSaveComment,
+  onApproveRow,
+  onResetWeek,
+  onFlagNeedsFix,
+  onGenerateApproved,
+  statusMessage,
+  errorMessage,
+}) => {
+  const [filter, setFilter] = useState<FilterMode>('all');
+  const [search, setSearch] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [showGenerateModal, setShowGenerateModal] = useState(false);
+  const [newStudentName, setNewStudentName] = useState('');
+  const [draftComments, setDraftComments] = useState<Record<string, string>>({});
+  const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
+  const [focusSnapshotAt, setFocusSnapshotAt] = useState<Record<string, string>>({});
+  const [flaggingId, setFlaggingId] = useState<string | null>(null);
+  const [flagNote, setFlagNote] = useState('');
+  const [unlockedApprovedIds, setUnlockedApprovedIds] = useState<string[]>([]);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const photoById = useMemo(
+    () => new Map(photoLibrary.map((item) => [item.id, item])),
+    [photoLibrary],
+  );
+  const photoByKey = useMemo(
+    () =>
+      new Map(photoLibrary.map((item) => [item.nameKey || normalizeStudentKey(item.name), item])),
+    [photoLibrary],
+  );
+  const resolvePhoto = (row: WeeklyReviewRow) =>
+    photoById.get(row.studentId) ?? photoByKey.get(normalizeStudentKey(row.studentName));
+
+  const approvedRows = useMemo(
+    () => rows.filter((r) => r.status === 'approved' && r.comment.trim().length > 0),
+    [rows],
+  );
+
+  // Only count/filter rows with actual comment text in "Chờ duyệt" and "Đã duyệt".
+  const counts = useMemo(() => {
+    const pending = rows.filter((r) => r.status === 'pending' && r.comment.trim().length > 0).length;
+    const needsFix = rows.filter((r) => r.status === 'needs_fix').length;
+    const revised = rows.filter((r) => r.wasRevised).length;
+    return {
+      pending,
+      needsFix,
+      approved: approvedRows.length,
+      revised,
+      readyToGenerate: approvedRows.length,
+    };
+  }, [rows, approvedRows]);
+
+  const visibleRows = useMemo(() => {
+    const q = normalizeStudentKey(search);
+    return rows.filter((row) => {
+      if (filter === 'revised' && !row.wasRevised) return false;
+      if (filter === 'pending' && (row.status !== 'pending' || !row.comment.trim())) return false;
+      if (filter === 'approved' && (row.status !== 'approved' || !row.comment.trim())) return false;
+      if (
+        filter !== 'all' &&
+        filter !== 'revised' &&
+        filter !== 'pending' &&
+        filter !== 'approved' &&
+        row.status !== filter
+      ) {
+        return false;
+      }
+      if (q && !normalizeStudentKey(row.studentName).includes(q)) return false;
+      return true;
+    });
+  }, [rows, filter, search]);
+
+  const handleSubmitAddStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStudentName.trim()) return;
+    await onAddStudent(newStudentName);
+    setNewStudentName('');
+    setShowAddForm(false);
+  };
+
+  const handleUploadAvatar = async (row: WeeklyReviewRow, file: File) => {
+    setLocalError(null);
+    try {
+      await onAttachPhoto(row, await readAndResizeImage(file));
+    } catch {
+      setLocalError('Không thể đọc file ảnh. Vui lòng chọn file ảnh hợp lệ (JPG, PNG, WEBP).');
+    }
+  };
+
+  const handleBlurComment = async (row: WeeklyReviewRow) => {
+    const nextText = (draftComments[row.id] ?? row.comment).trim();
+    setFocusedRowId(null);
+    setDraftComments((prev) => {
+      const next = { ...prev };
+      delete next[row.id];
+      return next;
+    });
+    setUnlockedApprovedIds((prev) => prev.filter((id) => id !== row.id));
+    if (nextText === row.comment.trim()) return;
+    await onSaveComment(row, nextText);
+  };
+
+  const handleConfirmFlag = async (row: WeeklyReviewRow) => {
+    await onFlagNeedsFix(row, flagNote.trim());
+    setFlaggingId(null);
+    setFlagNote('');
+  };
+
+  const filterOptions: Array<{ mode: FilterMode; label: string }> = [
+    { mode: 'all', label: `Tất cả (${rows.length})` },
+    { mode: 'pending', label: `Chờ duyệt (${counts.pending})` },
+    { mode: 'needs_fix', label: `Cần sửa (${counts.needsFix})` },
+    { mode: 'revised', label: `Đã sửa (${counts.revised})` },
+    { mode: 'approved', label: `Đã duyệt (${counts.approved})` },
+  ];
+
+  return (
+    <main className="tab-page-container">
+      <section className="workspace-card">
+        <ReviewToolbar
+          weekKey={weekKey}
+          currentWeekKey={currentWeekKey}
+          availableWeekKeys={availableWeekKeys}
+          rowCount={rows.length}
+          readyToGenerate={counts.readyToGenerate}
+          onChangeWeek={onChangeWeek}
+          onResetWeek={() => void onResetWeek()}
+          onToggleAddForm={() => setShowAddForm((prev) => !prev)}
+          onImportWordComments={(file) => void onImportWordComments(file)}
+          onOpenGenerateModal={() => setShowGenerateModal(true)}
+        />
+
+        {showAddForm && (
+          <form className="inline-add-card" onSubmit={(e) => void handleSubmitAddStudent(e)}>
+            <input type="text" className="inline-text-input" placeholder="Nhập tên bé" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} autoFocus required />
+            <div className="inline-add-btns">
+              <button type="button" className="btn-secondary-sm" onClick={() => { setShowAddForm(false); setNewStudentName(''); }}>Hủy</button>
+              <button type="submit" className="btn-primary-action" disabled={!newStudentName.trim()}>Thêm vào bảng</button>
+            </div>
+          </form>
+        )}
+
+        {(localError || errorMessage) && <p className="error-note">{localError ?? errorMessage}</p>}
+        {statusMessage && <p className="word-status-note">{statusMessage}</p>}
+
+        <div className="review-filter-bar">
+          <div className="review-filter-chips">
+            {filterOptions.map((opt) => (
+              <button key={opt.mode} type="button" className={`filter-chip filter-chip-lg ${filter === opt.mode ? 'active' : ''}`} onClick={() => setFilter(opt.mode)}>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="search-bar-wrap compact">
+            <Search size={15} />
+            <input type="text" placeholder="Tìm tên bé..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
+
+        {visibleRows.length === 0 ? (
+          <div className="workspace-empty">
+            {rows.length === 0 ? 'Tuần này chưa có nhận xét nào. Bấm "Thêm bé" hoặc "Nhập nhanh từ Word".' : 'Không có dòng nào phù hợp bộ lọc.'}
+          </div>
+        ) : (
+          <div className="responsive-table-wrap">
+            <table className="data-table review-table">
+              <thead>
+                <tr>
+                  <th className="col-stt">STT</th>
+                  <th className="col-student">Ảnh &amp; Tên bé</th>
+                  <th>Nhận xét tuần</th>
+                  <th className="col-manager">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map((row, idx) => (
+                  <ReviewRowItem
+                    key={row.id}
+                    row={row}
+                    index={idx}
+                    photo={resolvePhoto(row)}
+                    isFocused={focusedRowId === row.id}
+                    draftComment={draftComments[row.id]}
+                    snapshotUpdatedAt={focusSnapshotAt[row.id]}
+                    isUnlockedApproved={unlockedApprovedIds.includes(row.id)}
+                    isFlagging={flaggingId === row.id}
+                    flagNote={flagNote}
+                    onUploadAvatar={(target, file) => void handleUploadAvatar(target, file)}
+                    onFocusComment={() => {
+                      setFocusedRowId(row.id);
+                      setDraftComments((prev) => ({ ...prev, [row.id]: row.comment }));
+                      setFocusSnapshotAt((prev) => ({ ...prev, [row.id]: row.updatedAt }));
+                    }}
+                    onChangeComment={(val) => setDraftComments((prev) => ({ ...prev, [row.id]: val }))}
+                    onBlurComment={() => void handleBlurComment(row)}
+                    onUnlockApproved={() =>
+                      setUnlockedApprovedIds((prev) => (prev.includes(row.id) ? prev : [...prev, row.id]))
+                    }
+                    onApprove={() => {
+                      if (!(draftComments[row.id] ?? row.comment).trim()) return;
+                      void onApproveRow(row);
+                    }}
+                    onToggleFlag={() => {
+                      setFlaggingId(flaggingId === row.id ? null : row.id);
+                      setFlagNote(row.managerNote || '');
+                    }}
+                    onChangeFlagNote={setFlagNote}
+                    onCancelFlag={() => { setFlaggingId(null); setFlagNote(''); }}
+                    onConfirmFlag={() => void handleConfirmFlag(row)}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {showGenerateModal && (
+        <GenerateApprovedModal
+          rows={approvedRows}
+          resolvePhoto={resolvePhoto}
+          onClose={() => setShowGenerateModal(false)}
+          onConfirm={(selectedIds) => { setShowGenerateModal(false); onGenerateApproved(selectedIds); }}
+        />
+      )}
+    </main>
+  );
+};
