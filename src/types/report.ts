@@ -63,6 +63,13 @@ export interface StudentPhotoItem {
   updatedAt: string;
 }
 
+export interface ReviewLock {
+  rowId: string;
+  holderId: string;
+  acquiredAt: number;
+  expiresAt: number;
+}
+
 export interface WeeklyReviewRow {
   id: string;
   weekKey: string;
@@ -74,13 +81,7 @@ export interface WeeklyReviewRow {
   updatedAt: string;
   wasRevised?: boolean;
   revisedAt?: string;
-}
-
-export interface ReviewLock {
-  rowId: string;
-  holderId: string;
-  acquiredAt: number;
-  expiresAt: number;
+  editingLock?: ReviewLock;
 }
 
 export interface StudentRow {

@@ -62,7 +62,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
   const [unlockedApprovedIds, setUnlockedApprovedIds] = useState<string[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const draftCommentsRef = useRef<Record<string, string>>({});
-  const { isLockedByOther, acquireLock, releaseLock } = useReviewLocks(firebaseEnabled);
+  const { isLockedByOther, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows);
 
   const setDraftValue = (rowId: string, value: string) => {
     draftCommentsRef.current[rowId] = value;
@@ -82,11 +82,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
     () => new Map(photoLibrary.map((item) => [item.id, item])),
     [photoLibrary],
   );
-  const photoByKey = useMemo(
-    () =>
-      new Map(photoLibrary.map((item) => [item.nameKey || normalizeStudentKey(item.name), item])),
-    [photoLibrary],
-  );
+  const photoByKey = useMemo(() => new Map(photoLibrary.map((i) => [i.nameKey || normalizeStudentKey(i.name), i])), [photoLibrary]);
   const resolvePhoto = (row: WeeklyReviewRow) =>
     photoById.get(row.studentId) ?? photoByKey.get(normalizeStudentKey(row.studentName));
 
@@ -216,7 +212,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
           </form>
         )}
 
-        {(localError || errorMessage) && <p className="error-note">{localError ?? errorMessage}</p>}
+        {(localError || lockError || errorMessage) && <p className="error-note">{localError ?? lockError ?? errorMessage}</p>}
         {statusMessage && <p className="word-status-note">{statusMessage}</p>}
 
         <div className="review-filter-bar">
