@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ReviewLock } from '../types/report';
-import { isLockActive, isLockHeldByOther, keepNewestLockPerHolder } from './reviewLockSync';
+import {
+  isLockActive,
+  isLockHeldByOther,
+  keepNewestLockPerHolder,
+  shouldReleaseLock,
+} from './reviewLockSync';
 
 describe('reviewLockSync helpers', () => {
   const baseLock: ReviewLock = {
@@ -32,5 +37,17 @@ describe('reviewLockSync helpers', () => {
     };
     const filtered = keepNewestLockPerHolder(locks, 10_000);
     expect(Object.keys(filtered).sort()).toEqual(['r2', 'r4']);
+  });
+
+  it('refuses stale release when same tab re-acquired a newer lock token', () => {
+    const newerLock: ReviewLock = {
+      rowId: 'r1',
+      holderId: 'tab-a',
+      acquiredAt: 2000,
+      expiresAt: 22_000,
+    };
+    expect(shouldReleaseLock(newerLock, 'tab-a', 1000)).toBe(false);
+    expect(shouldReleaseLock(newerLock, 'tab-a', 2000)).toBe(true);
+    expect(shouldReleaseLock(newerLock, 'tab-b', 2000)).toBe(false);
   });
 });

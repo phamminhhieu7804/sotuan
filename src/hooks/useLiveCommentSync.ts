@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReviewLock } from '../types/report';
 import { getOrCreateClientId, syncLiveCommentFast } from '../utils/reviewLockSync';
 
 const DRAFT_CHANNEL_NAME = 'so_tuan_live_drafts_v1';
@@ -73,7 +74,7 @@ export function useLiveCommentSync(firebaseEnabled: boolean) {
   }, [firebaseEnabled]);
 
   const pushLiveDraft = useCallback(
-    (rowId: string, text: string) => {
+    (rowId: string, text: string, activeLock?: ReviewLock) => {
       channelRef.current?.postMessage({ type: 'draft', rowId, senderId: clientId, text });
       if (!firebaseEnabled) return;
 
@@ -81,7 +82,7 @@ export function useLiveCommentSync(firebaseEnabled: boolean) {
       const elapsed = now - (lastSentAtRef.current.get(rowId) ?? 0);
       if (elapsed >= LIVE_SYNC_INTERVAL_MS && !timersRef.current.has(rowId)) {
         lastSentAtRef.current.set(rowId, now);
-        void syncLiveCommentFast(rowId, text).catch(() => {});
+        void syncLiveCommentFast(rowId, text, activeLock).catch(() => {});
         return;
       }
 
@@ -95,7 +96,7 @@ export function useLiveCommentSync(firebaseEnabled: boolean) {
         pendingTextRef.current.delete(rowId);
         if (queued !== undefined) {
           lastSentAtRef.current.set(rowId, Date.now());
-          void syncLiveCommentFast(rowId, queued).catch(() => {});
+          void syncLiveCommentFast(rowId, queued, activeLock).catch(() => {});
         }
       }, waitMs);
       timersRef.current.set(rowId, timer);

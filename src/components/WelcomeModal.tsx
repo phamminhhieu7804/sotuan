@@ -69,6 +69,7 @@ export const WelcomeModal: React.FC = () => {
               <li>Số lượng trên ô <strong>Đã duyệt</strong> luôn khớp đúng với số phiếu ở nút <strong>Tạo phiếu nhận xét</strong>.</li>
               <li>Nút <strong>Chia sẻ</strong> chỉ đánh dấu <strong>Đã gửi</strong> khi gửi xong, mở thẳng hộp thư Zalo để cô dán ảnh nhanh hơn và bấm SĐT sẽ mở đúng Zalo theo số đó.</li>
               <li>Khắc phục lỗi khóa nhầm nhiều ô cùng lúc khi bấm nhanh; giờ tốc độ báo ô đang sửa nhanh hơn hẳn và tự mở lại sau 2 giây khi cô rời khỏi ô.</li>
+              <li>Sửa lỗi thoát ô rồi bấm vào lại bị mất màu khóa xanh trên máy khác và lỗi tải lại trang lúc đang nhập nhưng máy khác vẫn bị khóa ô.</li>
               <li>Dọn gọn ứng dụng để chạy mượt và mở nhanh hơn trên cả điện thoại lẫn máy tính.</li>
             </ul>
           </section>

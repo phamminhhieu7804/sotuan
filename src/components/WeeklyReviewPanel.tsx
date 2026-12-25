@@ -71,7 +71,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
   const setDraftValue = (rowId: string, value: string, syncLive = false) => {
     draftCommentsRef.current[rowId] = value;
     setDraftComments((prev) => ({ ...prev, [rowId]: value }));
-    if (syncLive) pushLiveDraft(rowId, value);
+    if (syncLive) pushLiveDraft(rowId, value, getActiveLockPayload(rowId));
   };
   const clearDraftValue = (rowId: string) => {
     delete draftCommentsRef.current[rowId];
@@ -97,7 +97,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
         : `Giáo viên khác vừa bấm sửa ô ${label} trước. Vui lòng chờ ô mở khóa.`,
     );
   };
-  const { isLockedByOther, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows, handleLostLock);
+  const { isLockedByOther, getActiveLockPayload, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows, handleLostLock);
 
   const photoById = useMemo(() => new Map(photoLibrary.map((i) => [i.id, i])), [photoLibrary]);
   const photoByKey = useMemo(() => new Map(photoLibrary.map((i) => [i.nameKey || normalizeStudentKey(i.name), i])), [photoLibrary]);

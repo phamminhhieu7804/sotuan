@@ -60,6 +60,23 @@ export function keepNewestLockPerHolder(
 }
 
 /**
+ * Returns true only when `current` is owned by `clientId` and matches the exact
+ * `expectedAcquiredAt` fencing token (so a late release from a previous exit
+ * never deletes a newer re-acquired lock from the same tab).
+ */
+export function shouldReleaseLock(
+  current: ReviewLock | undefined,
+  clientId: string,
+  expectedAcquiredAt?: number,
+): boolean {
+  if (!current || current.holderId !== clientId) return false;
+  if (expectedAcquiredAt !== undefined && current.acquiredAt !== expectedAcquiredAt) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Claims `editingLock` in a single Firestore round-trip (`setDoc` merge, no pre-read `batchGet`)
  * so other devices lock in ~1x RTT instead of 2x–3x RTT.
  * Simultaneous taps converge cleanly via Firestore's serialized write order (`onSnapshot`).
@@ -67,12 +84,13 @@ export function keepNewestLockPerHolder(
 export async function claimReviewLockFast(
   rowId: string,
   clientId: string,
+  acquiredAt: number = Date.now(),
 ): Promise<ReviewLock> {
   const now = Date.now();
   const next: ReviewLock = {
     rowId,
     holderId: clientId,
-    acquiredAt: now,
+    acquiredAt,
     expiresAt: now + LOCK_TTL_MS,
   };
   const db = getFirebaseDb();
@@ -88,16 +106,26 @@ export async function claimReviewLockFast(
 
 /**
  * Persists the comment text in a single Firestore merge write without touching
- * `status`, `wasRevised`, or `updatedAt`, so live typing saves immediately
- * without prematurely clearing `Cần sửa` / `Đã duyệt` state before blur.
+ * `status`, `wasRevised`, or `updatedAt`. When `activeLock` is supplied, keeps
+ * the editing lock attached in the same write so other devices never see live
+ * text without the blue lock overlay.
  */
-export async function syncLiveCommentFast(rowId: string, comment: string): Promise<void> {
+export async function syncLiveCommentFast(
+  rowId: string,
+  comment: string,
+  activeLock?: ReviewLock,
+): Promise<void> {
   const db = getFirebaseDb();
   if (!db) return;
-  await setDoc(doc(db, WEEKLY_REVIEWS_COLLECTION, rowId), { comment }, { merge: true });
+  const payload = activeLock ? { comment, editingLock: activeLock } : { comment };
+  await setDoc(doc(db, WEEKLY_REVIEWS_COLLECTION, rowId), payload, { merge: true });
 }
 
-export async function renewReviewLock(rowId: string, clientId: string): Promise<boolean> {
+export async function renewReviewLock(
+  rowId: string,
+  clientId: string,
+  expectedAcquiredAt?: number,
+): Promise<boolean> {
   const db = getFirebaseDb();
   if (!db) return true;
   const now = Date.now();
@@ -106,13 +134,26 @@ export async function renewReviewLock(rowId: string, clientId: string): Promise<
     const snap = await tx.get(rowRef);
     if (!snap.exists()) return false;
     const current = (snap.data() as WeeklyReviewRow).editingLock;
-    if (!current || current.holderId !== clientId) return false;
-    tx.set(rowRef, { editingLock: { ...current, expiresAt: now + LOCK_TTL_MS } }, { merge: true });
+    // Self-heal if the lock disappeared while not held by another teacher.
+    if (isLockHeldByOther(current, clientId, now)) return false;
+    const acquiredAt =
+      current?.holderId === clientId ? current.acquiredAt : (expectedAcquiredAt ?? now);
+    const next: ReviewLock = {
+      rowId,
+      holderId: clientId,
+      acquiredAt,
+      expiresAt: now + LOCK_TTL_MS,
+    };
+    tx.set(rowRef, { editingLock: next }, { merge: true });
     return true;
   });
 }
 
-export async function releaseReviewLock(rowId: string, clientId: string): Promise<void> {
+export async function releaseReviewLock(
+  rowId: string,
+  clientId: string,
+  expectedAcquiredAt?: number,
+): Promise<void> {
   const db = getFirebaseDb();
   if (!db) return;
   const rowRef = doc(db, WEEKLY_REVIEWS_COLLECTION, rowId);
@@ -120,8 +161,7 @@ export async function releaseReviewLock(rowId: string, clientId: string): Promis
     const snap = await tx.get(rowRef);
     if (!snap.exists()) return;
     const current = (snap.data() as WeeklyReviewRow).editingLock;
-    // Only clear if this tab still owns the lock (never clear another teacher's lock).
-    if (current?.holderId === clientId) {
+    if (shouldReleaseLock(current, clientId, expectedAcquiredAt)) {
       tx.update(rowRef, { editingLock: deleteField() });
     }
   });

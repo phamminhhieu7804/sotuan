@@ -18,14 +18,11 @@ const LOCK_CHANNEL_NAME = 'so_tuan_review_locks_v1';
 
 type LockBroadcastMsg =
   | { type: 'lock'; lock: ReviewLock }
-  | { type: 'release'; rowId: string; holderId: string };
+  | { type: 'release'; rowId: string; holderId: string; acquiredAt?: number };
 
 /**
- * Coordinates low-latency single-row soft locks via:
- * - Single-RTT Firestore `setDoc` merge write (`weekly_reviews/{rowId}.editingLock`).
- * - Instant `BroadcastChannel` sync between tabs in the same browser (<5ms).
- * - Automatic conflict yield via `onLostLock` if another device wins a simultaneous tap.
- * - Automatic 2-second release after leaving a box (immediate on `pagehide`).
+ * Coordinates low-latency single-row soft locks with `acquiredAt` fencing tokens so
+ * a delayed release from a previous exit never deletes a newer re-acquired lock.
  */
 export function useReviewLocks(
   firebaseEnabled: boolean,
@@ -37,9 +34,10 @@ export function useReviewLocks(
   const [lockError, setLockError] = useState<string | null>(null);
   const [nowTs, setNowTs] = useState<number>(() => Date.now());
   const activeRowIdRef = useRef<string | null>(null);
-  const heldRowIdsRef = useRef<Set<string>>(new Set());
+  const heldLocksRef = useRef<Map<string, number>>(new Map());
   const deniedRowIdsRef = useRef<Set<string>>(new Set());
   const releaseTimersRef = useRef<Map<string, number>>(new Map());
+  const cleanedOrphansRef = useRef<Set<string>>(new Set());
   const channelRef = useRef<BroadcastChannel | null>(null);
   const onLostLockRef = useRef(onLostLock);
 
@@ -47,7 +45,6 @@ export function useReviewLocks(
     onLostLockRef.current = onLostLock;
   }, [onLostLock]);
 
-  // Instant same-browser tab sync alongside Firestore cross-device sync.
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;
     const ch = new BroadcastChannel(LOCK_CHANNEL_NAME);
@@ -64,6 +61,7 @@ export function useReviewLocks(
         setLocalLocks((prev) => {
           const cur = prev[msg.rowId];
           if (!cur || cur.holderId !== msg.holderId) return prev;
+          if (msg.acquiredAt !== undefined && cur.acquiredAt !== msg.acquiredAt) return prev;
           const next = { ...prev };
           delete next[msg.rowId];
           return next;
@@ -97,7 +95,7 @@ export function useReviewLocks(
     if (!isLockHeldByOther(mergedLocks[activeId], clientId, nowTs)) return;
 
     activeRowIdRef.current = null;
-    heldRowIdsRef.current.delete(activeId);
+    heldLocksRef.current.delete(activeId);
     deniedRowIdsRef.current.add(activeId);
     onLostLockRef.current?.(activeId);
   }, [mergedLocks, clientId, nowTs]);
@@ -111,12 +109,20 @@ export function useReviewLocks(
   }, []);
 
   const releaseNow = useCallback(
-    (rowId: string) => {
+    (rowId: string, expectedAcquiredAt: number) => {
       cancelReleaseTimer(rowId);
-      const wasHeld = heldRowIdsRef.current.delete(rowId);
-      if (wasHeld) {
-        channelRef.current?.postMessage({ type: 'release', rowId, holderId: clientId });
-        if (firebaseEnabled) void releaseReviewLock(rowId, clientId).catch(() => {});
+      // Do not clear if this tab already re-entered with a newer fencing token.
+      const currentToken = heldLocksRef.current.get(rowId);
+      if (currentToken !== expectedAcquiredAt) return;
+      heldLocksRef.current.delete(rowId);
+      channelRef.current?.postMessage({
+        type: 'release',
+        rowId,
+        holderId: clientId,
+        acquiredAt: expectedAcquiredAt,
+      });
+      if (firebaseEnabled) {
+        void releaseReviewLock(rowId, clientId, expectedAcquiredAt).catch(() => {});
       }
     },
     [cancelReleaseTimer, firebaseEnabled, clientId],
@@ -124,10 +130,12 @@ export function useReviewLocks(
 
   const scheduleRelease = useCallback(
     (rowId: string) => {
+      const token = heldLocksRef.current.get(rowId);
+      if (token === undefined) return;
       cancelReleaseTimer(rowId);
       const timer = window.setTimeout(() => {
         releaseTimersRef.current.delete(rowId);
-        if (activeRowIdRef.current !== rowId) releaseNow(rowId);
+        if (activeRowIdRef.current !== rowId) releaseNow(rowId, token);
       }, LOCK_RELEASE_DELAY_MS);
       releaseTimersRef.current.set(rowId, timer);
     },
@@ -145,29 +153,55 @@ export function useReviewLocks(
     if (!firebaseEnabled) return;
     const id = window.setInterval(() => {
       const activeId = activeRowIdRef.current;
-      if (activeId && heldRowIdsRef.current.has(activeId)) {
-        void renewReviewLock(activeId, clientId).catch(() => {});
+      const token = activeId ? heldLocksRef.current.get(activeId) : undefined;
+      if (activeId && token !== undefined) {
+        void renewReviewLock(activeId, clientId, token).catch(() => {});
       }
     }, LOCK_HEARTBEAT_MS);
     return () => window.clearInterval(id);
   }, [firebaseEnabled, clientId]);
 
+  // Release any orphaned lock owned by this same tab after a page reload (F5),
+  // since browsers often abort the async Firestore release during unload.
+  useEffect(() => {
+    if (!firebaseEnabled) return;
+    for (const row of rows) {
+      const lock = row.editingLock;
+      if (!lock || lock.holderId !== clientId) continue;
+      if (activeRowIdRef.current === row.id || heldLocksRef.current.has(row.id)) continue;
+      const key = `${row.id}:${lock.acquiredAt}`;
+      if (cleanedOrphansRef.current.has(key)) continue;
+      cleanedOrphansRef.current.add(key);
+      channelRef.current?.postMessage({
+        type: 'release',
+        rowId: row.id,
+        holderId: clientId,
+        acquiredAt: lock.acquiredAt,
+      });
+      void releaseReviewLock(row.id, clientId, lock.acquiredAt).catch(() => {
+        cleanedOrphansRef.current.delete(key);
+      });
+    }
+  }, [firebaseEnabled, rows, clientId]);
+
   useEffect(() => {
     const timers = releaseTimersRef.current;
-    const held = heldRowIdsRef.current;
+    const held = heldLocksRef.current;
     const releaseAll = () => {
       activeRowIdRef.current = null;
       for (const timer of timers.values()) window.clearTimeout(timer);
       timers.clear();
-      const ids = Array.from(held);
+      const entries = Array.from(held.entries());
       held.clear();
-      for (const rowId of ids) {
-        channelRef.current?.postMessage({ type: 'release', rowId, holderId: clientId });
-        if (firebaseEnabled) void releaseReviewLock(rowId, clientId).catch(() => {});
+      for (const [rowId, token] of entries) {
+        channelRef.current?.postMessage({ type: 'release', rowId, holderId: clientId, acquiredAt: token });
+        if (firebaseEnabled) void releaseReviewLock(rowId, clientId, token).catch(() => {});
       }
     };
+    window.addEventListener('beforeunload', releaseAll);
     window.addEventListener('pagehide', releaseAll);
     return () => {
+      window.removeEventListener('beforeunload', releaseAll);
       window.removeEventListener('pagehide', releaseAll);
       releaseAll();
     };
@@ -178,14 +212,25 @@ export function useReviewLocks(
     [mergedLocks, clientId, nowTs],
   );
 
+  const getActiveLockPayload = useCallback(
+    (rowId: string): ReviewLock | undefined => {
+      if (activeRowIdRef.current !== rowId) return undefined;
+      const token = heldLocksRef.current.get(rowId);
+      if (token === undefined) return undefined;
+      const now = Date.now();
+      return { rowId, holderId: clientId, acquiredAt: token, expiresAt: now + LOCK_TTL_MS };
+    },
+    [clientId],
+  );
+
   const acquireLock = useCallback(
     async (rowId: string): Promise<AcquireOutcome> => {
       cancelReleaseTimer(rowId);
       deniedRowIdsRef.current.delete(rowId);
       setLockError(null);
 
-      // Avoid sending a duplicate write when `onFocus` immediately follows `onPointerDown`.
-      if (activeRowIdRef.current === rowId && heldRowIdsRef.current.has(rowId)) {
+      // Avoid duplicate write when `onFocus` immediately follows `onPointerDown`.
+      if (activeRowIdRef.current === rowId && heldLocksRef.current.has(rowId)) {
         return 'acquired';
       }
 
@@ -195,20 +240,20 @@ export function useReviewLocks(
         return 'denied';
       }
 
-      for (const prevId of Array.from(heldRowIdsRef.current)) {
+      for (const prevId of Array.from(heldLocksRef.current.keys())) {
         if (prevId !== rowId) scheduleRelease(prevId);
       }
 
-      const now = Date.now();
-      const optimistic: ReviewLock = { rowId, holderId: clientId, acquiredAt: now, expiresAt: now + LOCK_TTL_MS };
+      const token = Date.now();
+      const optimistic: ReviewLock = { rowId, holderId: clientId, acquiredAt: token, expiresAt: token + LOCK_TTL_MS };
       activeRowIdRef.current = rowId;
-      heldRowIdsRef.current.add(rowId);
+      heldLocksRef.current.set(rowId, token);
       channelRef.current?.postMessage({ type: 'lock', lock: optimistic });
 
       if (!firebaseEnabled) return 'acquired';
 
       try {
-        await claimReviewLockFast(rowId, clientId);
+        await claimReviewLockFast(rowId, clientId, token);
         if (activeRowIdRef.current !== rowId) scheduleRelease(rowId);
         return 'acquired';
       } catch (err) {
@@ -224,7 +269,7 @@ export function useReviewLocks(
     (rowId: string) => {
       if (activeRowIdRef.current === rowId) activeRowIdRef.current = null;
       const wasDenied = deniedRowIdsRef.current.delete(rowId);
-      if (!wasDenied && heldRowIdsRef.current.has(rowId)) scheduleRelease(rowId);
+      if (!wasDenied && heldLocksRef.current.has(rowId)) scheduleRelease(rowId);
       return { wasDenied };
     },
     [scheduleRelease],
@@ -234,5 +279,12 @@ export function useReviewLocks(
     (lock) => isLockActive(lock, nowTs) && lock.holderId !== clientId,
   ).length;
 
-  return { activeLockCount, lockError, isLockedByOther, acquireLock, releaseLock };
+  return {
+    activeLockCount,
+    lockError,
+    isLockedByOther,
+    getActiveLockPayload,
+    acquireLock,
+    releaseLock,
+  };
 }
