@@ -10,12 +10,14 @@ interface ReviewRowItemProps {
   photo?: StudentPhotoItem;
   isFocused: boolean;
   draftComment?: string;
+  remoteDraft?: string;
   snapshotUpdatedAt?: string;
   isUnlockedApproved: boolean;
   isLockedByOther: boolean;
   isFlagging: boolean;
   flagNote: string;
   onUploadAvatar: (row: WeeklyReviewRow, file: File) => void;
+  onPointerDownComment: () => void;
   onFocusComment: () => void;
   onChangeComment: (value: string) => void;
   onBlurComment: () => void;
@@ -33,12 +35,14 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
   photo,
   isFocused,
   draftComment,
+  remoteDraft,
   snapshotUpdatedAt,
   isUnlockedApproved,
   isLockedByOther,
   isFlagging,
   flagNote,
   onUploadAvatar,
+  onPointerDownComment,
   onFocusComment,
   onChangeComment,
   onBlurComment,
@@ -133,7 +137,7 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
         ) : (
           <AutoResizeTextarea
             className="table-comment-input"
-            value={isLockedByOther ? row.comment : commentValue}
+            value={isLockedByOther ? (remoteDraft ?? row.comment) : commentValue}
             disabled={isLockedByOther}
             placeholder={
               isLockedByOther
@@ -141,6 +145,7 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
                 : 'Gõ nhận xét cho bé (tới dấu chấm tự xuống dòng trên phiếu)...'
             }
             autoFocus={isUnlockedApproved && !isLockedByOther}
+            onPointerDown={onPointerDownComment}
             onFocus={onFocusComment}
             onChange={(e) => onChangeComment(e.target.value)}
             onBlur={onBlurComment}

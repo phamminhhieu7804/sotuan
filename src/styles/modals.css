@@ -79,6 +79,16 @@
   padding: 12px 14px;
 }
 
+.welcome-section.fixes {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.welcome-section.features {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
 .welcome-section.guide {
   background: #f0fdf4;
   border-color: #bbf7d0;
@@ -93,6 +103,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.welcome-section.fixes h3 {
+  color: #b45309;
+}
+
+.welcome-section.features h3 {
+  color: #1d4ed8;
 }
 
 .welcome-section.guide h3 {

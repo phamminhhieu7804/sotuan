@@ -1,4 +1,4 @@
-import { deleteField, doc, runTransaction } from 'firebase/firestore';
+import { deleteField, doc, runTransaction, setDoc } from 'firebase/firestore';
 import { getFirebaseDb } from '../lib/firebase';
 import type { ReviewLock, WeeklyReviewRow } from '../types/report';
 
@@ -60,39 +60,41 @@ export function keepNewestLockPerHolder(
 }
 
 /**
- * Atomically acquires `editingLock` directly on `weekly_reviews/{rowId}` so it reuses
- * existing Firestore rules (no separate collection required) and never touches `updatedAt`.
+ * Claims `editingLock` in a single Firestore round-trip (`setDoc` merge, no pre-read `batchGet`)
+ * so other devices lock in ~1x RTT instead of 2x–3x RTT.
+ * Simultaneous taps converge cleanly via Firestore's serialized write order (`onSnapshot`).
  */
-export async function tryAcquireReviewLock(
+export async function claimReviewLockFast(
   rowId: string,
   clientId: string,
-): Promise<{ acquired: boolean; lock: ReviewLock }> {
-  const db = getFirebaseDb();
+): Promise<ReviewLock> {
   const now = Date.now();
-  const ownLock: ReviewLock = {
+  const next: ReviewLock = {
     rowId,
     holderId: clientId,
     acquiredAt: now,
     expiresAt: now + LOCK_TTL_MS,
   };
-  if (!db) return { acquired: true, lock: ownLock };
+  const db = getFirebaseDb();
+  if (!db) return next;
 
-  const rowRef = doc(db, WEEKLY_REVIEWS_COLLECTION, rowId);
-  return runTransaction(db, async (tx) => {
-    const snap = await tx.get(rowRef);
-    const current = snap.exists() ? (snap.data() as WeeklyReviewRow).editingLock : undefined;
-    if (isLockHeldByOther(current, clientId, now)) {
-      return { acquired: false, lock: current! };
-    }
-    const next: ReviewLock = {
-      rowId,
-      holderId: clientId,
-      acquiredAt: current?.holderId === clientId ? current.acquiredAt : now,
-      expiresAt: now + LOCK_TTL_MS,
-    };
-    tx.set(rowRef, { editingLock: next }, { merge: true });
-    return { acquired: true, lock: next };
-  });
+  await setDoc(
+    doc(db, WEEKLY_REVIEWS_COLLECTION, rowId),
+    { editingLock: next },
+    { merge: true },
+  );
+  return next;
+}
+
+/**
+ * Persists the comment text in a single Firestore merge write without touching
+ * `status`, `wasRevised`, or `updatedAt`, so live typing saves immediately
+ * without prematurely clearing `Cần sửa` / `Đã duyệt` state before blur.
+ */
+export async function syncLiveCommentFast(rowId: string, comment: string): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) return;
+  await setDoc(doc(db, WEEKLY_REVIEWS_COLLECTION, rowId), { comment }, { merge: true });
 }
 
 export async function renewReviewLock(rowId: string, clientId: string): Promise<boolean> {

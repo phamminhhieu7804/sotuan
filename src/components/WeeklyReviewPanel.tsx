@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { ReviewStatus, StudentPhotoItem, WeeklyReviewRow } from '../types/report';
+import { useLiveCommentSync } from '../hooks/useLiveCommentSync';
 import { useReviewLocks } from '../hooks/useReviewLocks';
 import { readAndResizeImage } from '../utils/imageLoader';
 import { normalizeStudentKey } from '../utils/wordParser';
@@ -62,13 +63,16 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
   const [unlockedApprovedIds, setUnlockedApprovedIds] = useState<string[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const draftCommentsRef = useRef<Record<string, string>>({});
-  const { isLockedByOther, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows);
+  const focusBaselineRef = useRef<Record<string, WeeklyReviewRow>>({});
+  const rowsRef = useRef(rows);
+  useEffect(() => { rowsRef.current = rows; }, [rows]);
+  const { remoteDrafts, pushLiveDraft, clearBroadcast, cancelPending } = useLiveCommentSync(firebaseEnabled);
 
-  const setDraftValue = (rowId: string, value: string) => {
+  const setDraftValue = (rowId: string, value: string, syncLive = false) => {
     draftCommentsRef.current[rowId] = value;
     setDraftComments((prev) => ({ ...prev, [rowId]: value }));
+    if (syncLive) pushLiveDraft(rowId, value);
   };
-
   const clearDraftValue = (rowId: string) => {
     delete draftCommentsRef.current[rowId];
     setDraftComments((prev) => {
@@ -77,19 +81,29 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
       return next;
     });
   };
+  const handleLostLock = (rowId: string) => {
+    cancelPending(rowId);
+    const target = focusBaselineRef.current[rowId] ?? rowsRef.current.find((r) => r.id === rowId);
+    delete focusBaselineRef.current[rowId];
+    const typed = draftCommentsRef.current[rowId];
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setFocusedRowId((cur) => (cur === rowId ? null : cur));
+    clearDraftValue(rowId);
+    setUnlockedApprovedIds((prev) => prev.filter((id) => id !== rowId));
+    const label = target?.studentName ? `bé "${target.studentName}"` : 'này';
+    setLocalError(
+      typed && target && typed.trim() !== target.comment.trim()
+        ? `Giáo viên khác vừa bấm sửa ô ${label} trước. Chữ bạn vừa gõ chưa lưu: "${typed}"`
+        : `Giáo viên khác vừa bấm sửa ô ${label} trước. Vui lòng chờ ô mở khóa.`,
+    );
+  };
+  const { isLockedByOther, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows, handleLostLock);
 
-  const photoById = useMemo(
-    () => new Map(photoLibrary.map((item) => [item.id, item])),
-    [photoLibrary],
-  );
+  const photoById = useMemo(() => new Map(photoLibrary.map((i) => [i.id, i])), [photoLibrary]);
   const photoByKey = useMemo(() => new Map(photoLibrary.map((i) => [i.nameKey || normalizeStudentKey(i.name), i])), [photoLibrary]);
   const resolvePhoto = (row: WeeklyReviewRow) =>
     photoById.get(row.studentId) ?? photoByKey.get(normalizeStudentKey(row.studentName));
-
-  const approvedRows = useMemo(
-    () => rows.filter((r) => r.status === 'approved' && r.comment.trim().length > 0),
-    [rows],
-  );
+  const approvedRows = useMemo(() => rows.filter((r) => r.status === 'approved' && r.comment.trim().length > 0), [rows]);
 
   // Only count/filter rows with actual comment text in "Chờ duyệt" and "Đã duyệt".
   const counts = useMemo(() => {
@@ -139,37 +153,27 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
       setLocalError(`Đang có giáo viên sửa ô của bé "${row.studentName}". Vui lòng chờ ô mở khóa.`);
       return;
     }
-
     setLocalError(null);
     setFocusedRowId(row.id);
-    setDraftValue(row.id, row.comment);
+    focusBaselineRef.current[row.id] = row;
+    setDraftValue(row.id, row.comment, false);
     setFocusSnapshotAt((prev) => ({ ...prev, [row.id]: row.updatedAt }));
-
-    const outcome = await acquireLock(row.id);
-    if (outcome !== 'denied') return;
-
-    const typed = draftCommentsRef.current[row.id];
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    setFocusedRowId((cur) => (cur === row.id ? null : cur));
-    clearDraftValue(row.id);
-    setUnlockedApprovedIds((prev) => prev.filter((id) => id !== row.id));
-    setLocalError(
-      typed && typed.trim() !== row.comment.trim()
-        ? `Giáo viên khác vừa bấm sửa ô bé "${row.studentName}" trước. Chữ bạn vừa gõ chưa lưu: "${typed}"`
-        : `Giáo viên khác vừa bấm sửa ô bé "${row.studentName}" trước. Vui lòng chờ ô mở khóa.`,
-    );
+    if ((await acquireLock(row.id)) === 'denied') handleLostLock(row.id);
   };
 
   const handleBlurComment = async (row: WeeklyReviewRow) => {
+    const baseline = focusBaselineRef.current[row.id] ?? row;
+    delete focusBaselineRef.current[row.id];
     const nextText = (draftCommentsRef.current[row.id] ?? row.comment).trim();
     const { wasDenied } = releaseLock(row.id);
+    clearBroadcast(row.id);
     setFocusedRowId(null);
     clearDraftValue(row.id);
     setUnlockedApprovedIds((prev) => prev.filter((id) => id !== row.id));
     // Never overwrite the winning teacher's comment if this tab lost the lock race.
     if (wasDenied || isLockedByOther(row.id)) return;
-    if (nextText === row.comment.trim()) return;
-    await onSaveComment(row, nextText);
+    if (nextText === baseline.comment.trim()) return;
+    await onSaveComment(baseline, nextText);
   };
 
   const handleConfirmFlag = async (row: WeeklyReviewRow) => {
@@ -237,12 +241,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
           <div className="responsive-table-wrap">
             <table className="data-table review-table">
               <thead>
-                <tr>
-                  <th className="col-stt">STT</th>
-                  <th className="col-student">Ảnh &amp; Tên bé</th>
-                  <th>Nhận xét tuần</th>
-                  <th className="col-manager">Thao tác</th>
-                </tr>
+                <tr><th className="col-stt">STT</th><th className="col-student">Ảnh &amp; Tên bé</th><th>Nhận xét tuần</th><th className="col-manager">Thao tác</th></tr>
               </thead>
               <tbody>
                 {visibleRows.map((row, idx) => (
@@ -253,14 +252,16 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
                     photo={resolvePhoto(row)}
                     isFocused={focusedRowId === row.id}
                     draftComment={draftComments[row.id]}
+                    remoteDraft={remoteDrafts[row.id]}
                     snapshotUpdatedAt={focusSnapshotAt[row.id]}
                     isUnlockedApproved={unlockedApprovedIds.includes(row.id)}
                     isLockedByOther={isLockedByOther(row.id)}
                     isFlagging={flaggingId === row.id}
                     flagNote={flagNote}
                     onUploadAvatar={(target, file) => void handleUploadAvatar(target, file)}
+                    onPointerDownComment={() => { if (!isLockedByOther(row.id)) void acquireLock(row.id); }}
                     onFocusComment={() => void handleFocusComment(row)}
-                    onChangeComment={(val) => setDraftValue(row.id, val)}
+                    onChangeComment={(val) => { if (!isLockedByOther(row.id)) setDraftValue(row.id, val, true); }}
                     onBlurComment={() => void handleBlurComment(row)}
                     onUnlockApproved={() => {
                       if (!isLockedByOther(row.id)) setUnlockedApprovedIds((prev) => (prev.includes(row.id) ? prev : [...prev, row.id]));
