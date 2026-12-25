@@ -75,6 +75,7 @@ export function App() {
 
       {activeTab === 'reviews' && (
         <WeeklyReviewPanel
+          firebaseEnabled={firebaseEnabled}
           weekKey={lib.selectedWeekKey}
           currentWeekKey={lib.currentWeekKey}
           availableWeekKeys={lib.availableWeekKeys}

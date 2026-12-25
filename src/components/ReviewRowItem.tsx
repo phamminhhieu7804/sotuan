@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Check, ImagePlus, Pencil, UserRound } from 'lucide-react';
+import { AlertTriangle, Check, ImagePlus, Lock, Pencil, UserRound } from 'lucide-react';
 import type { StudentPhotoItem, WeeklyReviewRow } from '../types/report';
 import { formatEditedBadge } from '../utils/studentLibrary';
 import { AutoResizeTextarea } from './AutoResizeTextarea';
@@ -12,6 +12,7 @@ interface ReviewRowItemProps {
   draftComment?: string;
   snapshotUpdatedAt?: string;
   isUnlockedApproved: boolean;
+  isLockedByOther: boolean;
   isFlagging: boolean;
   flagNote: string;
   onUploadAvatar: (row: WeeklyReviewRow, file: File) => void;
@@ -34,6 +35,7 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
   draftComment,
   snapshotUpdatedAt,
   isUnlockedApproved,
+  isLockedByOther,
   isFlagging,
   flagNote,
   onUploadAvatar,
@@ -50,10 +52,11 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
   const commentValue = isFocused ? (draftComment ?? row.comment) : row.comment;
   const hasComment = commentValue.trim().length > 0;
   const isLockedApproved = row.status === 'approved' && !isUnlockedApproved;
-  const showActions = hasComment && row.status !== 'needs_fix';
+  const showActions = hasComment && row.status !== 'needs_fix' && !isLockedByOther;
   const remoteChangedWhileTyping =
-    isFocused && snapshotUpdatedAt && snapshotUpdatedAt !== row.updatedAt;
+    isFocused && !isLockedByOther && snapshotUpdatedAt && snapshotUpdatedAt !== row.updatedAt;
   const rowClasses = [
+    isLockedByOther ? 'row-locked-by-other' : '',
     row.status === 'needs_fix' ? 'row-needs-fix' : '',
     row.status === 'approved' ? 'row-approved' : '',
     row.wasRevised ? 'row-revised' : '',
@@ -99,6 +102,12 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
           </label>
           <div>
             <div className="review-student-name">{photo?.name ?? row.studentName}</div>
+            {isLockedByOther && (
+              <span className="editing-lock-badge">
+                <Lock size={11} />
+                Đang có giáo viên sửa ô này
+              </span>
+            )}
             {!photo?.avatar && <span className="missing-photo-tag">Bấm ảnh để thêm</span>}
             {row.status === 'approved' && <span className="status-pill approved">Đã duyệt</span>}
             {row.status === 'needs_fix' && <span className="status-pill needs_fix">Cần sửa</span>}
@@ -109,26 +118,39 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
         {isLockedApproved ? (
           <div className="locked-comment-wrap">
             <div className="locked-comment-text">{row.comment}</div>
-            <button
-              type="button"
-              className="btn-unlock-edit"
-              onClick={onUnlockApproved}
-              title="Mở khóa để sửa lại nhận xét này"
-            >
-              <Pencil size={13} />
-              Sửa
-            </button>
+            {!isLockedByOther && (
+              <button
+                type="button"
+                className="btn-unlock-edit"
+                onClick={onUnlockApproved}
+                title="Mở khóa để sửa lại nhận xét này"
+              >
+                <Pencil size={13} />
+                Sửa
+              </button>
+            )}
           </div>
         ) : (
           <AutoResizeTextarea
             className="table-comment-input"
-            value={commentValue}
-            placeholder="Gõ nhận xét cho bé (tới dấu chấm tự xuống dòng trên phiếu)..."
-            autoFocus={isUnlockedApproved}
+            value={isLockedByOther ? row.comment : commentValue}
+            disabled={isLockedByOther}
+            placeholder={
+              isLockedByOther
+                ? 'Đang có giáo viên sửa ô này...'
+                : 'Gõ nhận xét cho bé (tới dấu chấm tự xuống dòng trên phiếu)...'
+            }
+            autoFocus={isUnlockedApproved && !isLockedByOther}
             onFocus={onFocusComment}
             onChange={(e) => onChangeComment(e.target.value)}
             onBlur={onBlurComment}
           />
+        )}
+        {isLockedByOther && (
+          <div className="locked-by-other-note">
+            <Lock size={12} />
+            Đang có giáo viên sửa ở ô này — tạm khóa để tránh ghi đè nhầm.
+          </div>
         )}
         {remoteChangedWhileTyping && (
           <div className="conflict-hint">

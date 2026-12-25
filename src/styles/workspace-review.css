@@ -179,3 +179,42 @@
   color: #ffffff;
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.24);
 }
+
+.data-table tr.row-locked-by-other {
+  background: #eff6ff !important;
+  box-shadow: inset 4px 0 0 #2563eb !important;
+}
+
+.editing-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  border: 1px solid #93c5fd;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.locked-by-other-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.table-comment-input:disabled {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #93c5fd;
+  cursor: not-allowed;
+}

@@ -76,6 +76,13 @@ export interface WeeklyReviewRow {
   revisedAt?: string;
 }
 
+export interface ReviewLock {
+  rowId: string;
+  holderId: string;
+  acquiredAt: number;
+  expiresAt: number;
+}
+
 export interface StudentRow {
   studentName: string;
   comment?: string;
