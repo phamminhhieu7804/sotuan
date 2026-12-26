@@ -96,24 +96,6 @@
   border-bottom: none;
 }
 
-.data-table tr.row-needs-fix {
-  background: rgba(255, 241, 240, 0.5);
-  box-shadow: inset 3.5px 0 0 var(--apple-red);
-}
-
-.data-table tr.row-approved {
-  background: rgba(238, 251, 241, 0.5);
-  box-shadow: inset 3.5px 0 0 var(--apple-green);
-}
-
-.data-table tr.row-revised {
-  box-shadow: inset 3.5px 0 0 var(--apple-amber);
-}
-
-.data-table tr.row-revised:not(.row-approved):not(.row-needs-fix) {
-  background: rgba(255, 246, 230, 0.55);
-}
-
 .col-stt {
   width: 48px;
   font-weight: 600;
@@ -201,8 +183,7 @@
 }
 
 .table-name-input,
-.table-comment-input,
-.flag-note-editor input {
+.table-comment-input {
   width: 100%;
   border: 1.5px solid transparent;
   border-radius: 12px;
@@ -215,8 +196,7 @@
 }
 
 .table-name-input:focus,
-.table-comment-input:focus,
-.flag-note-editor input:focus {
+.table-comment-input:focus {
   outline: none;
   background: var(--apple-surface);
   border-color: var(--apple-accent);

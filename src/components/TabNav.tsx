@@ -7,7 +7,6 @@ interface TabNavProps {
   activeTab: AppTab;
   onChangeTab: (tab: AppTab) => void;
   photoCount: number;
-  needsFixCount: number;
   savedTodayCount: number;
   firebaseSyncState: FirebaseSyncState;
   firebaseError: string | null;
@@ -31,7 +30,6 @@ export const TabNav: React.FC<TabNavProps> = ({
   activeTab,
   onChangeTab,
   photoCount,
-  needsFixCount,
   savedTodayCount,
   firebaseSyncState,
   firebaseError,
@@ -62,8 +60,7 @@ export const TabNav: React.FC<TabNavProps> = ({
               onClick={() => onChangeTab('reviews')}
             >
               <ClipboardCheck size={16} />
-              <span>Bảng nhận xét &amp; Duyệt</span>
-              {needsFixCount > 0 && <span className="tab-count alert tabular-nums">{needsFixCount}</span>}
+              <span>Bảng nhận xét</span>
             </button>
 
             <button
@@ -112,7 +109,6 @@ export const TabNav: React.FC<TabNavProps> = ({
         >
           <ClipboardCheck size={18} />
           <span>Nhận xét</span>
-          {needsFixCount > 0 && <span className="mobile-nav-badge alert tabular-nums">{needsFixCount}</span>}
         </button>
 
         <button

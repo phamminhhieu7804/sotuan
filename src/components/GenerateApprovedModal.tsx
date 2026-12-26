@@ -58,7 +58,7 @@ export const GenerateApprovedModal: React.FC<GenerateApprovedModalProps> = ({
             <span className="modal-icon-tile" aria-hidden="true">
               <Check size={16} />
             </span>
-            <h2 id="generateApprovedTitle" className="tabular-nums">Danh sách đã duyệt ({rows.length})</h2>
+            <h2 id="generateApprovedTitle" className="tabular-nums">Chọn bé tạo phiếu ({rows.length})</h2>
           </div>
           <button
             type="button"

@@ -30,7 +30,7 @@ import {
   saveSavedReports,
   saveSharedInfo,
 } from '../utils/storage';
-import { buildReportsFromApprovedRows } from '../utils/weeklyReviews';
+import { buildReportsFromReviewRows } from '../utils/weeklyReviews';
 import { normalizeStudentKey } from '../utils/wordParser';
 import { normalizeZaloPhone } from '../utils/zalo';
 import { useMidnightDayKey } from './useMidnightDayKey';
@@ -251,14 +251,14 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
     );
   };
 
-  const generateFromApproved = (
+  const generateFromReviews = (
     chosenRows: WeeklyReviewRow[],
     studentPhotos: StudentPhotoItem[],
     selectedWeekKey: string,
   ): number => {
     const currentToday = getLocalDateKey();
     const existingToday = filterReportsByDate(savedReports, currentToday);
-    const generated = buildReportsFromApprovedRows(
+    const generated = buildReportsFromReviewRows(
       chosenRows,
       studentPhotos,
       selectedWeekKey,
@@ -283,7 +283,7 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
     setTodayKey(currentToday);
     setSelectedDateKey(currentToday);
     showNotice(
-      `Đã tạo ${generated.length} phiếu nhận xét từ các dòng đã duyệt! Bạn có thể sửa lại, tải hoặc gửi hàng loạt.`,
+      `Đã tạo ${generated.length} phiếu nhận xét! Bạn có thể sửa lại, tải hoặc gửi hàng loạt.`,
       6000,
     );
     return generated.length;
@@ -295,6 +295,6 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
     selectedDateKey, setSelectedDateKey, editingSavedId, setEditingSavedId, editingItem,
     upsertSavedReport, markReportsDone, handleSaveToList, handleToggleDone,
     handleLoadSavedItem, handleCancelEdit, handleDeleteSavedItem, handleClearAllSaved,
-    generateFromApproved,
+    generateFromReviews,
   };
 }

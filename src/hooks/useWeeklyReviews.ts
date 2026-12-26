@@ -21,6 +21,7 @@ import {
   sortWeekRowsByLibrary,
 } from '../utils/weeklyReviews';
 import { normalizeStudentKey, parseWordFile } from '../utils/wordParser';
+import { downloadCommentsDocx } from '../utils/wordCommentsExport';
 
 interface UseWeeklyReviewsParams {
   firebaseEnabled: boolean;
@@ -251,25 +252,27 @@ export function useWeeklyReviews({
   const handleSaveReviewComment = (row: WeeklyReviewRow, nextComment: string) =>
     patchReview(row, buildCommentSavePatch(row, nextComment));
 
-  const handleApproveReviewRow = (row: WeeklyReviewRow) =>
-    patchReview(row, {
-      status: 'approved',
-      managerNote: '',
-      updatedAt: new Date().toISOString(),
-    });
-
-  const handleFlagReviewRow = (row: WeeklyReviewRow, note: string) =>
-    patchReview(row, {
-      status: 'needs_fix',
-      managerNote: note,
-      updatedAt: new Date().toISOString(),
-    });
+  const handleExportWordComments = async () => {
+    setReviewError(null);
+    setReviewStatus(null);
+    if (weekRows.length === 0) {
+      setReviewError('Tuần này chưa có học sinh nào để xuất file Word.');
+      return;
+    }
+    try {
+      const count = await downloadCommentsDocx(weekRows, studentPhotos, selectedWeekKey);
+      const commented = weekRows.filter((r) => r.comment.trim().length > 0).length;
+      setReviewStatus(`Đã xuất file Word gồm ${count} bé (${commented}/${count} bé có nhận xét).`);
+    } catch (err) {
+      setReviewError(err instanceof Error ? err.message : 'Không thể xuất file Word.');
+    }
+  };
 
   const handleResetWeekComments = async () => {
     if (weekRows.length === 0) return;
     const cleared = buildResetWeekRows(weekRows);
     applyLocalReviewUpsert(cleared);
-    setReviewStatus(`Đã xóa toàn bộ nhận xét và màu trạng thái của ${cleared.length} bé tuần này.`);
+    setReviewStatus(`Đã xóa toàn bộ nhận xét của ${cleared.length} bé tuần này.`);
     try {
       await syncBatchUpsertWeeklyReviews(cleared);
     } catch (err) {
@@ -282,6 +285,6 @@ export function useWeeklyReviews({
     setSelectedWeekKey, availableWeekKeys, reviewStatus, reviewError, setReviewStatus,
     setReviewError, applyLocalReviewUpsert, removeCurrentWeekReviewsForStudent,
     handleAddReviewStudent, handleAttachPhotoFromReview, handleImportWordCommentsToWeek,
-    handleSaveReviewComment, handleApproveReviewRow, handleResetWeekComments, handleFlagReviewRow,
+    handleExportWordComments, handleSaveReviewComment, handleResetWeekComments,
   };
 }

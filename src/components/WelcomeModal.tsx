@@ -78,6 +78,8 @@ export const WelcomeModal: React.FC = () => {
               <li><strong>Trên điện thoại:</strong> chuyển sang thanh điều hướng nổi ở đáy màn hình để bấm một tay; mục <strong>Hồ sơ học sinh</strong> thu gọn thành từng hàng ngang để xem được nhiều bé hơn mà không phải cuộn dài.</li>
               <li><strong>Mục Tạo phiếu &amp; Gửi Zalo:</strong> máy tính xếp gọn 3 thẻ song song (vẫn giữ 3 dòng riêng cho <strong>Giáo viên 1, 2, 3</strong> và hiện đủ ô <strong>Ảnh đại diện bé</strong>). Điện thoại tách 3 tab nhỏ <strong>Soạn · Xem phiếu · Đã lưu</strong> để đỡ phải cuộn dài.</li>
               <li><strong>Gọn lại thao tác hay dùng:</strong> bỏ khung chọn ngày bị lặp ở danh sách đã lưu (chỉ giữ hàng nút ngày cuộn ngang), gom các nút tải/sửa/xóa về cùng một cụm bên phải thẻ.</li>
+              <li><strong>Đơn giản hóa mục Nhận xét:</strong> bỏ cơ chế Duyệt, Chờ duyệt, Cần sửa và Sửa để các cô viết nhận xét nhanh gọn hơn.</li>
+              <li><strong>Thêm nút Nhập file Word &amp; Xuất file Word:</strong> sau khi viết xong có thể xuất ngay ra file Word chỉ gồm 2 cột <strong>Tên</strong> và <strong>Nhận xét</strong>, hoặc nhập lại từ file Word bất cứ lúc nào.</li>
               <li><strong>Sửa đè chữ &amp; hộp thoại:</strong> tách rõ nhãn <em>Giáo viên khác đang sửa</em> và <em>Thiếu ảnh · Bấm để thêm</em> để không bị đè nhau; ô nhập nhận xét không còn bị cắt dòng hướng dẫn. Hộp thoại mở dạng thẻ trượt từ dưới lên trên điện thoại và bấm phím <strong>Esc</strong> để đóng nhanh trên máy tính.</li>
               <li><strong>Giữ nguyên dữ liệu &amp; mẫu phiếu:</strong> toàn bộ nhận xét, danh sách bé và mẫu phiếu xuất ảnh <em>Student Progress Report</em> giữ nguyên như cũ.</li>
             </ul>
@@ -89,9 +91,8 @@ export const WelcomeModal: React.FC = () => {
               <span>Cải thiện &amp; Sửa lỗi trước đó</span>
             </h3>
             <ul className="welcome-list">
-              <li>Không bị mất chữ khi đang gõ nhận xét rồi bấm thẳng nút <strong>Duyệt</strong> hoặc <strong>Cần sửa</strong>; xóa trắng ô <strong>Cần sửa</strong> không còn hiện nhầm nhãn <strong>Đã sửa</strong>.</li>
               <li>Xóa một bé bên <strong>Hồ sơ</strong> chỉ xóa ở tuần hiện tại, các tuần cũ vẫn được giữ lại; báo rõ khi thêm/sửa trùng tên hoặc chọn file ảnh lỗi.</li>
-              <li>Số lượng trên ô <strong>Đã duyệt</strong> luôn khớp đúng nút <strong>Tạo phiếu nhận xét</strong>; nút <strong>Chia sẻ</strong> chỉ đánh dấu <strong>Đã gửi</strong> khi gửi xong và mở đúng Zalo theo SĐT.</li>
+              <li>Nút <strong>Chia sẻ</strong> chỉ đánh dấu <strong>Đã gửi</strong> khi gửi xong và mở đúng Zalo theo SĐT.</li>
               <li>Khóa ô đồng thời ổn định hơn, hiện chữ đang gõ theo thời gian thực và tự mở khóa sau 2 giây khi cô rời ô (kể cả khi máy kia tải lại trang).</li>
             </ul>
           </section>
@@ -109,10 +110,10 @@ export const WelcomeModal: React.FC = () => {
                 <strong>Bước 2 (Nhận xét tuần):</strong> mở mục <strong>Nhận xét</strong>, chọn đúng tuần. Sang tuần mới danh sách bé tự lấy từ <strong>Hồ sơ</strong>; có thể thêm bé hoặc nhập nhanh từ Word.
               </li>
               <li>
-                <strong>Bước 3 (Duyệt &amp; Cần sửa):</strong> gõ trực tiếp (tự lưu ngay khi gõ, ô tự giãn). Nếu thấy nhãn <em>Giáo viên khác đang sửa</em>, chờ khoảng 2 giây sau khi cô kia rời ô. Chọn <strong>Duyệt</strong> hoặc <strong>Cần sửa</strong>.
+                <strong>Bước 3 (Viết, Nhập &amp; Xuất Word):</strong> gõ trực tiếp (tự lưu ngay khi gõ, ô tự giãn) hoặc bấm <em>Nhập file Word</em>. Viết xong bấm <em>Xuất file Word</em> để tải bảng gồm <strong>Tên</strong> và <strong>Nhận xét</strong>. Nếu thấy nhãn <em>Giáo viên khác đang sửa</em>, chờ khoảng 2 giây sau khi cô kia rời ô.
               </li>
               <li>
-                <strong>Bước 4 (Tạo phiếu &amp; Gửi Zalo):</strong> bấm <strong>Tạo phiếu nhận xét</strong> để chuyển các bé đã duyệt sang <strong>Gửi Zalo</strong>. Trên điện thoại chuyển giữa 3 mục <em>Soạn · Xem phiếu · Đã lưu</em> để kiểm tra tên 3 cô, SĐT Zalo rồi gửi từng bé hoặc gửi hàng loạt.
+                <strong>Bước 4 (Tạo phiếu &amp; Gửi Zalo):</strong> bấm <strong>Tạo phiếu nhận xét</strong> để chuyển các bé đã có nhận xét sang <strong>Gửi Zalo</strong>. Trên điện thoại chuyển giữa 3 mục <em>Soạn · Xem phiếu · Đã lưu</em> để kiểm tra tên 3 cô, SĐT Zalo rồi gửi từng bé hoặc gửi hàng loạt.
               </li>
             </ol>
           </section>

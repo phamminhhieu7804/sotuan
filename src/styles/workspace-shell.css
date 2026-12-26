@@ -186,10 +186,7 @@
 
 .btn-primary-action,
 .btn-secondary-touch,
-.btn-generate-approved,
-.btn-approve-touch,
-.btn-flag-touch,
-.btn-flag-confirm {
+.btn-generate-approved {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -207,9 +204,7 @@
 
 .btn-primary-action:active:not(:disabled),
 .btn-secondary-touch:active:not(:disabled),
-.btn-generate-approved:active:not(:disabled),
-.btn-approve-touch:active:not(:disabled),
-.btn-flag-touch:active:not(:disabled) {
+.btn-generate-approved:active:not(:disabled) {
   transform: scale(0.98);
 }
 

@@ -139,29 +139,16 @@ export function buildResetWeekRows(
 }
 
 /**
- * Computes the field patch when saving an edited comment, marking `wasRevised`
- * only when replacing a `needs_fix` row with non-empty text.
+ * Computes the field patch when saving an edited comment.
  */
 export function buildCommentSavePatch(
-  row: WeeklyReviewRow,
+  _row: WeeklyReviewRow,
   nextComment: string,
   nowIso: string = new Date().toISOString(),
 ): Partial<WeeklyReviewRow> {
-  const hasText = nextComment.trim().length > 0;
-  const changed = row.comment.trim() !== nextComment.trim();
-  const wasNeedsFix = row.status === 'needs_fix';
-  const wasApproved = row.status === 'approved';
   return {
     comment: nextComment,
     updatedAt: nowIso,
-    ...(changed && wasApproved ? { status: 'pending', managerNote: '' } : {}),
-    ...(changed && wasNeedsFix
-      ? hasText
-        ? { status: 'pending', managerNote: '', wasRevised: true, revisedAt: nowIso }
-        : { status: 'pending', managerNote: '', wasRevised: false, revisedAt: '' }
-      : !hasText
-        ? { wasRevised: false, revisedAt: '' }
-        : {}),
   };
 }
 
@@ -211,21 +198,15 @@ export function mergeWordCommentsIntoWeek(
     const studentId = existing?.studentId ?? libMatch?.id ?? `word-${key.replace(/\s+/g, '-')}`;
     const docId = existing?.id ?? makeReviewDocId(weekKey, studentId);
 
-    const isRevisionFromFlag = Boolean(
-      existing && existing.status === 'needs_fix' && existing.comment.trim() !== w.comment.trim(),
-    );
     upserted.push({
       id: docId,
       weekKey,
       studentId,
       studentName: libMatch?.name ?? cleanName,
       comment: w.comment.trim(),
-      status: isRevisionFromFlag ? 'pending' : (existing?.status ?? 'pending'),
-      managerNote: isRevisionFromFlag ? '' : (existing?.managerNote ?? ''),
+      status: existing?.status ?? 'pending',
+      managerNote: '',
       updatedAt: nowIso,
-      ...(existing?.wasRevised || isRevisionFromFlag
-        ? { wasRevised: true, revisedAt: existing?.revisedAt ?? nowIso }
-        : {}),
     });
   }
 
@@ -233,10 +214,10 @@ export function mergeWordCommentsIntoWeek(
 }
 
 /**
- * Generates `SavedStudentReport` records from approved review rows with non-empty comments.
+ * Generates `SavedStudentReport` records from review rows with non-empty comments.
  * Reuses an existing report ID if the student already has a card saved for `todayKey`.
  */
-export function buildReportsFromApprovedRows(
+export function buildReportsFromReviewRows(
   rows: WeeklyReviewRow[],
   library: StudentPhotoItem[],
   weekKey: string,
@@ -254,7 +235,7 @@ export function buildReportsFromApprovedRows(
   const normalizedPhone = normalizeZaloPhone(sharedForm.zaloPhone);
 
   return rows
-    .filter((row) => row.status === 'approved' && row.comment.trim().length > 0)
+    .filter((row) => row.comment.trim().length > 0)
     .map((row) => {
       const nameKey = normalizeStudentKey(row.studentName);
       const photoItem = libById.get(row.studentId) ?? libByKey.get(nameKey);

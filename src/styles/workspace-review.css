@@ -1,64 +1,14 @@
-.status-pill {
+.review-summary-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  min-height: 32px;
+  padding: 0 13px;
   border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.status-pill.pending {
   background: var(--apple-muted);
   color: var(--apple-secondary);
-}
-
-.status-pill.needs_fix {
-  background: var(--apple-red-soft);
-  color: var(--apple-red-ink);
-}
-
-.status-pill.approved {
-  background: var(--apple-green-soft);
-  color: var(--apple-green-ink);
-}
-
-.btn-approve-touch {
-  min-height: 32px;
-  padding: 0 12px;
-  background: var(--apple-accent);
-  color: #fff;
-  font-size: 12px;
-}
-
-.btn-approve-touch:hover:not(:disabled) {
-  background: var(--apple-accent-hover);
-}
-
-.btn-approve-touch.is-active,
-.btn-approve-touch:disabled {
-  background: var(--apple-green-soft);
-  color: var(--apple-green-ink);
-  opacity: 1;
-  cursor: default;
-}
-
-.btn-flag-touch {
-  min-height: 32px;
-  padding: 0 12px;
-  background: var(--apple-red-soft);
-  color: var(--apple-red-ink);
-  border-color: transparent;
-  font-size: 12px;
-}
-
-.btn-flag-touch:hover {
-  background: #ffe1de;
-}
-
-.btn-flag-confirm {
-  background: var(--apple-red);
-  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .review-student-cell {
@@ -149,71 +99,12 @@
   font-weight: 600;
 }
 
-.manager-note-banner {
-  margin-top: 6px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--apple-red-soft);
-  color: var(--apple-red-ink);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.flag-note-editor {
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid rgba(255, 59, 48, 0.25);
-  border-radius: 12px;
-  background: var(--apple-surface);
-}
-
-.flag-note-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
 .review-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-}
-
-.review-filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.review-filter-chips .filter-chip-lg {
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 0 13px;
-  min-height: 32px;
-  border-radius: 9999px;
-  border: none;
-  background: var(--apple-muted);
-  color: var(--apple-secondary);
-  white-space: nowrap;
-  flex-shrink: 0;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.review-filter-chips .filter-chip-lg:hover {
-  background: #e5e5ea;
-  color: var(--apple-ink);
-}
-
-.review-filter-chips .filter-chip-lg.active {
-  background: var(--apple-ink);
-  color: #ffffff;
 }
 
 .data-table tr.row-locked-by-other {

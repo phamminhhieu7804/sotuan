@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { ChevronLeft, ChevronRight, FileText, Plus, Send, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, Plus, Send, Trash2 } from 'lucide-react';
 import {
   getWeekDateRangeFromKey,
   isWithinWeekRetention,
@@ -17,6 +17,7 @@ interface ReviewToolbarProps {
   onResetWeek: () => void;
   onToggleAddForm: () => void;
   onImportWordComments: (file: File) => void;
+  onExportWordComments: () => void;
   onOpenGenerateModal: () => void;
 }
 
@@ -30,6 +31,7 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
   onResetWeek,
   onToggleAddForm,
   onImportWordComments,
+  onExportWordComments,
   onOpenGenerateModal,
 }) => {
   const wordInputRef = useRef<HTMLInputElement>(null);
@@ -88,16 +90,12 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
           className="btn-reset-week-square"
           disabled={rowCount === 0}
           onClick={() => {
-            if (
-              window.confirm(
-                'Bạn có chắc muốn xóa hết chữ trong ô nhận xét và xóa hết màu trạng thái của tuần này để nhập lại?',
-              )
-            ) {
+            if (window.confirm('Bạn có chắc muốn xóa hết chữ trong ô nhận xét của tuần này để nhập lại?')) {
               onResetWeek();
             }
           }}
-          title="Xóa hết chữ nhận xét và màu trạng thái tuần này"
-          aria-label="Xóa hết nhận xét và màu trạng thái"
+          title="Xóa hết chữ nhận xét tuần này"
+          aria-label="Xóa hết nhận xét tuần này"
         >
           <Trash2 size={18} />
         </button>
@@ -107,7 +105,7 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
         </button>
         <button type="button" className="btn-secondary-touch" onClick={() => wordInputRef.current?.click()}>
           <FileText size={15} />
-          <span className="btn-label-desktop">Nhập nhanh từ Word</span>
+          <span className="btn-label-desktop">Nhập file Word</span>
           <span className="btn-label-mobile">Nhập Word</span>
         </button>
         <input
@@ -123,6 +121,17 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
             }
           }}
         />
+        <button
+          type="button"
+          className="btn-secondary-touch"
+          disabled={rowCount === 0}
+          onClick={onExportWordComments}
+          title="Xuất bảng Tên và Nhận xét ra file Word (.docx)"
+        >
+          <Download size={15} />
+          <span className="btn-label-desktop">Xuất file Word</span>
+          <span className="btn-label-mobile">Xuất Word</span>
+        </button>
         <button
           type="button"
           className="btn-generate-approved"

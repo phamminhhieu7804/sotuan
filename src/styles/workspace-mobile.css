@@ -144,21 +144,9 @@
 
   .table-name-input,
   .table-comment-input,
-  .flag-note-editor input,
   .inline-text-input,
   .search-bar-wrap input {
     font-size: 16px;
-  }
-
-  .review-filter-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    width: 100%;
-  }
-
-  .review-filter-chips .filter-chip-lg {
-    min-height: 36px;
   }
 
   /* Reviews table becomes clean compact cards on mobile */
@@ -187,28 +175,12 @@
     box-shadow: var(--apple-shadow-card);
   }
 
-  .data-table tr.row-needs-fix {
-    background: #fff7f6;
-    box-shadow: inset 3.5px 0 0 var(--apple-red), 0 0 0 1px rgba(255, 59, 48, 0.16);
-  }
-
-  .data-table tr.row-approved {
-    background: #f6fdf8;
-    box-shadow: inset 3.5px 0 0 var(--apple-green), 0 0 0 1px rgba(52, 199, 89, 0.18);
-  }
-
-  .data-table tr.row-revised:not(.row-approved):not(.row-needs-fix) {
-    background: #fffaf0;
-    box-shadow: inset 3.5px 0 0 var(--apple-amber), 0 0 0 1px rgba(255, 149, 0, 0.2);
-  }
-
   .data-table td {
     border: none;
     padding: 4px 0;
   }
 
-  .data-table td.col-stt,
-  .data-table td.col-manager.is-empty {
+  .data-table td.col-stt {
     display: none;
   }
 

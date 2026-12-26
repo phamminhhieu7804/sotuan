@@ -1,15 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import type { ReviewStatus, StudentPhotoItem, WeeklyReviewRow } from '../types/report';
 import { useLiveCommentSync } from '../hooks/useLiveCommentSync';
 import { useReviewLocks } from '../hooks/useReviewLocks';
+import type { StudentPhotoItem, WeeklyReviewRow } from '../types/report';
 import { readAndResizeImage } from '../utils/imageLoader';
 import { normalizeStudentKey } from '../utils/wordParser';
 import { GenerateApprovedModal } from './GenerateApprovedModal';
 import { ReviewRowItem } from './ReviewRowItem';
 import { ReviewToolbar } from './ReviewToolbar';
-
-type FilterMode = 'all' | ReviewStatus | 'revised';
 
 interface WeeklyReviewPanelProps {
   firebaseEnabled: boolean;
@@ -22,11 +20,10 @@ interface WeeklyReviewPanelProps {
   onAddStudent: (name: string) => Promise<void>;
   onAttachPhoto: (row: WeeklyReviewRow, avatar: string) => Promise<void>;
   onImportWordComments: (file: File) => Promise<void>;
+  onExportWordComments: () => Promise<void>;
   onSaveComment: (row: WeeklyReviewRow, nextComment: string) => Promise<void>;
-  onApproveRow: (row: WeeklyReviewRow) => Promise<void>;
   onResetWeek: () => Promise<void>;
-  onFlagNeedsFix: (row: WeeklyReviewRow, note: string) => Promise<void>;
-  onGenerateApproved: (selectedRowIds: string[]) => void;
+  onGenerateReports: (selectedRowIds: string[]) => void;
   statusMessage: string | null;
   errorMessage: string | null;
 }
@@ -42,15 +39,13 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
   onAddStudent,
   onAttachPhoto,
   onImportWordComments,
+  onExportWordComments,
   onSaveComment,
-  onApproveRow,
   onResetWeek,
-  onFlagNeedsFix,
-  onGenerateApproved,
+  onGenerateReports,
   statusMessage,
   errorMessage,
 }) => {
-  const [filter, setFilter] = useState<FilterMode>('all');
   const [search, setSearch] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [showGenerateModal, setShowGenerateModal] = useState(false);
@@ -58,14 +53,13 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
   const [draftComments, setDraftComments] = useState<Record<string, string>>({});
   const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
   const [focusSnapshotAt, setFocusSnapshotAt] = useState<Record<string, string>>({});
-  const [flaggingId, setFlaggingId] = useState<string | null>(null);
-  const [flagNote, setFlagNote] = useState('');
-  const [unlockedApprovedIds, setUnlockedApprovedIds] = useState<string[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
   const draftCommentsRef = useRef<Record<string, string>>({});
   const focusBaselineRef = useRef<Record<string, WeeklyReviewRow>>({});
   const rowsRef = useRef(rows);
-  useEffect(() => { rowsRef.current = rows; }, [rows]);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
   const { remoteDrafts, pushLiveDraft, clearBroadcast, cancelPending } = useLiveCommentSync(firebaseEnabled);
 
   const setDraftValue = (rowId: string, value: string, syncLive = false) => {
@@ -73,6 +67,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
     setDraftComments((prev) => ({ ...prev, [rowId]: value }));
     if (syncLive) pushLiveDraft(rowId, value, getActiveLockPayload(rowId));
   };
+
   const clearDraftValue = (rowId: string) => {
     delete draftCommentsRef.current[rowId];
     setDraftComments((prev) => {
@@ -81,6 +76,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
       return next;
     });
   };
+
   const handleLostLock = (rowId: string, reason: 'conflict' | 'error' = 'conflict') => {
     cancelPending(rowId);
     const target = focusBaselineRef.current[rowId] ?? rowsRef.current.find((r) => r.id === rowId);
@@ -89,7 +85,6 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     setFocusedRowId((cur) => (cur === rowId ? null : cur));
     clearDraftValue(rowId);
-    setUnlockedApprovedIds((prev) => prev.filter((id) => id !== rowId));
     const label = target?.studentName ? `bé "${target.studentName}"` : 'này';
     const hasUnsaved = Boolean(typed && target && typed.trim() !== target.comment.trim());
     const prefix = reason === 'error'
@@ -97,38 +92,28 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
       : `Giáo viên khác vừa bấm sửa ô ${label} trước.`;
     setLocalError(hasUnsaved ? `${prefix} Chữ chưa lưu: "${typed}"` : `${prefix} Vui lòng thử lại.`);
   };
-  const { isLockedByOther, getActiveLockPayload, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows, handleLostLock);
+
+  const { isLockedByOther, getActiveLockPayload, acquireLock, releaseLock, lockError } =
+    useReviewLocks(firebaseEnabled, rows, handleLostLock);
 
   const photoById = useMemo(() => new Map(photoLibrary.map((i) => [i.id, i])), [photoLibrary]);
-  const photoByKey = useMemo(() => new Map(photoLibrary.map((i) => [i.nameKey || normalizeStudentKey(i.name), i])), [photoLibrary]);
+  const photoByKey = useMemo(
+    () => new Map(photoLibrary.map((i) => [i.nameKey || normalizeStudentKey(i.name), i])),
+    [photoLibrary],
+  );
   const resolvePhoto = (row: WeeklyReviewRow) =>
     photoById.get(row.studentId) ?? photoByKey.get(normalizeStudentKey(row.studentName));
-  const approvedRows = useMemo(() => rows.filter((r) => r.status === 'approved' && r.comment.trim().length > 0), [rows]);
 
-  // Only count/filter rows with actual comment text in "Chờ duyệt" and "Đã duyệt".
-  const counts = useMemo(() => {
-    const pending = rows.filter((r) => r.status === 'pending' && r.comment.trim().length > 0).length;
-    const needsFix = rows.filter((r) => r.status === 'needs_fix').length;
-    const revised = rows.filter((r) => r.wasRevised).length;
-    return {
-      pending,
-      needsFix,
-      approved: approvedRows.length,
-      revised,
-      readyToGenerate: approvedRows.length,
-    };
-  }, [rows, approvedRows]);
+  const readyRows = useMemo(
+    () => rows.filter((r) => r.comment.trim().length > 0),
+    [rows],
+  );
 
   const visibleRows = useMemo(() => {
     const q = normalizeStudentKey(search);
-    return rows.filter((row) => {
-      if (filter === 'revised' && !row.wasRevised) return false;
-      if (filter === 'pending' && (row.status !== 'pending' || !row.comment.trim())) return false;
-      if (filter === 'approved' && (row.status !== 'approved' || !row.comment.trim())) return false;
-      if (filter === 'needs_fix' && row.status !== 'needs_fix') return false;
-      return !q || normalizeStudentKey(row.studentName).includes(q);
-    });
-  }, [rows, filter, search]);
+    if (!q) return rows;
+    return rows.filter((row) => normalizeStudentKey(row.studentName).includes(q));
+  }, [rows, search]);
 
   const handleSubmitAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,26 +155,10 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
     clearBroadcast(row.id);
     setFocusedRowId(null);
     clearDraftValue(row.id);
-    setUnlockedApprovedIds((prev) => prev.filter((id) => id !== row.id));
-    // Never overwrite the winning teacher's comment if this tab lost the lock race.
     if (wasDenied || isLockedByOther(row.id)) return;
     if (nextText === baseline.comment.trim()) return;
     await onSaveComment(baseline, nextText);
   };
-
-  const handleConfirmFlag = async (row: WeeklyReviewRow) => {
-    await onFlagNeedsFix(row, flagNote.trim());
-    setFlaggingId(null);
-    setFlagNote('');
-  };
-
-  const filterOptions: Array<{ mode: FilterMode; label: string }> = [
-    { mode: 'all', label: `Tất cả (${rows.length})` },
-    { mode: 'pending', label: `Chờ duyệt (${counts.pending})` },
-    { mode: 'needs_fix', label: `Cần sửa (${counts.needsFix})` },
-    { mode: 'revised', label: `Đã sửa (${counts.revised})` },
-    { mode: 'approved', label: `Đã duyệt (${counts.approved})` },
-  ];
 
   return (
     <main className="tab-page-container">
@@ -199,50 +168,76 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
           currentWeekKey={currentWeekKey}
           availableWeekKeys={availableWeekKeys}
           rowCount={rows.length}
-          readyToGenerate={counts.readyToGenerate}
+          readyToGenerate={readyRows.length}
           onChangeWeek={onChangeWeek}
           onResetWeek={() => void onResetWeek()}
           onToggleAddForm={() => setShowAddForm((prev) => !prev)}
           onImportWordComments={(file) => void onImportWordComments(file)}
+          onExportWordComments={() => void onExportWordComments()}
           onOpenGenerateModal={() => setShowGenerateModal(true)}
         />
 
         {showAddForm && (
           <form className="inline-add-card" onSubmit={(e) => void handleSubmitAddStudent(e)}>
-            <input type="text" className="inline-text-input" placeholder="Nhập tên bé" value={newStudentName} onChange={(e) => setNewStudentName(e.target.value)} autoFocus required />
+            <input
+              type="text"
+              className="inline-text-input"
+              placeholder="Nhập tên bé"
+              value={newStudentName}
+              onChange={(e) => setNewStudentName(e.target.value)}
+              autoFocus
+              required
+            />
             <div className="inline-add-btns">
-              <button type="button" className="btn-secondary-sm" onClick={() => { setShowAddForm(false); setNewStudentName(''); }}>Hủy</button>
-              <button type="submit" className="btn-primary-action" disabled={!newStudentName.trim()}>Thêm vào bảng</button>
+              <button
+                type="button"
+                className="btn-secondary-sm"
+                onClick={() => { setShowAddForm(false); setNewStudentName(''); }}
+              >
+                Hủy
+              </button>
+              <button type="submit" className="btn-primary-action" disabled={!newStudentName.trim()}>
+                Thêm vào bảng
+              </button>
             </div>
           </form>
         )}
 
-        {(localError || lockError || errorMessage) && <p className="error-note">{localError ?? lockError ?? errorMessage}</p>}
+        {(localError || lockError || errorMessage) && (
+          <p className="error-note">{localError ?? lockError ?? errorMessage}</p>
+        )}
         {statusMessage && <p className="word-status-note">{statusMessage}</p>}
 
         <div className="review-filter-bar">
-          <div className="review-filter-chips">
-            {filterOptions.map((opt) => (
-              <button key={opt.mode} type="button" className={`filter-chip filter-chip-lg ${filter === opt.mode ? 'active' : ''}`} onClick={() => setFilter(opt.mode)}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <span className="review-summary-pill tabular-nums">
+            Đã viết nhận xét: {readyRows.length}/{rows.length}
+          </span>
           <div className="search-bar-wrap compact">
             <Search size={15} />
-            <input type="text" placeholder="Tìm tên bé..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input
+              type="text"
+              placeholder="Tìm tên bé..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
         </div>
 
         {visibleRows.length === 0 ? (
           <div className="workspace-empty">
-            {rows.length === 0 ? 'Tuần này chưa có nhận xét nào. Bấm "Thêm bé" hoặc "Nhập nhanh từ Word".' : 'Không có dòng nào phù hợp bộ lọc.'}
+            {rows.length === 0
+              ? 'Tuần này chưa có nhận xét nào. Bấm "Thêm bé" hoặc "Nhập file Word".'
+              : 'Không tìm thấy học sinh phù hợp.'}
           </div>
         ) : (
           <div className="responsive-table-wrap">
             <table className="data-table review-table">
               <thead>
-                <tr><th className="col-stt">STT</th><th className="col-student">Ảnh &amp; Tên bé</th><th>Nhận xét tuần</th><th className="col-manager">Thao tác</th></tr>
+                <tr>
+                  <th className="col-stt">STT</th>
+                  <th className="col-student">Ảnh &amp; Tên bé</th>
+                  <th>Nhận xét tuần</th>
+                </tr>
               </thead>
               <tbody>
                 {visibleRows.map((row, idx) => (
@@ -255,28 +250,14 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
                     draftComment={draftComments[row.id]}
                     remoteDraft={remoteDrafts[row.id]}
                     snapshotUpdatedAt={focusSnapshotAt[row.id]}
-                    isUnlockedApproved={unlockedApprovedIds.includes(row.id)}
                     isLockedByOther={isLockedByOther(row.id)}
-                    isFlagging={flaggingId === row.id}
-                    flagNote={flagNote}
                     onUploadAvatar={(target, file) => void handleUploadAvatar(target, file)}
                     onPointerDownComment={() => { if (!isLockedByOther(row.id)) void acquireLock(row.id); }}
                     onFocusComment={() => void handleFocusComment(row)}
-                    onChangeComment={(val) => { if (!isLockedByOther(row.id)) setDraftValue(row.id, val, true); }}
+                    onChangeComment={(val) => {
+                      if (!isLockedByOther(row.id)) setDraftValue(row.id, val, true);
+                    }}
                     onBlurComment={() => void handleBlurComment(row)}
-                    onUnlockApproved={() => {
-                      if (!isLockedByOther(row.id)) setUnlockedApprovedIds((prev) => (prev.includes(row.id) ? prev : [...prev, row.id]));
-                    }}
-                    onApprove={() => {
-                      if ((draftComments[row.id] ?? row.comment).trim()) void onApproveRow(row);
-                    }}
-                    onToggleFlag={() => {
-                      setFlaggingId(flaggingId === row.id ? null : row.id);
-                      setFlagNote(row.managerNote || '');
-                    }}
-                    onChangeFlagNote={setFlagNote}
-                    onCancelFlag={() => { setFlaggingId(null); setFlagNote(''); }}
-                    onConfirmFlag={() => void handleConfirmFlag(row)}
                   />
                 ))}
               </tbody>
@@ -287,10 +268,13 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
 
       {showGenerateModal && (
         <GenerateApprovedModal
-          rows={approvedRows}
+          rows={readyRows}
           resolvePhoto={resolvePhoto}
           onClose={() => setShowGenerateModal(false)}
-          onConfirm={(selectedIds) => { setShowGenerateModal(false); onGenerateApproved(selectedIds); }}
+          onConfirm={(selectedIds) => {
+            setShowGenerateModal(false);
+            onGenerateReports(selectedIds);
+          }}
         />
       )}
     </main>

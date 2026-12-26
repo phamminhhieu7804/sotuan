@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SavedStudentReport, StudentPhotoItem, WeeklyReviewRow } from '../types/report';
 import { DEFAULT_FORM_DATA } from './storage';
 import {
-  buildReportsFromApprovedRows,
+  buildReportsFromReviewRows,
   buildWeekRowsFromLibrary,
   getRecentWeekKeys,
   getWeekDateRangeFromKey,
@@ -30,7 +30,7 @@ describe('weeklyReviews', () => {
     expect(keys).toEqual(['2026-12-21', '2026-12-14', '2026-11-02']);
   });
 
-  it('merges Word comments with photo library and builds reports only for approved rows', () => {
+  it('merges Word comments with photo library and builds reports for rows with non-empty comments', () => {
     const library: StudentPhotoItem[] = [
       {
         id: 's1',
@@ -45,7 +45,7 @@ describe('weeklyReviews', () => {
       [],
       [
         { studentName: 'NGUYEN MINH TRIET', comment: 'Con học tốt.' },
-        { studentName: 'Bé Mới', comment: 'Con vui vẻ.' },
+        { studentName: 'Bé Mới', comment: '   ' },
       ],
       library,
       '2026-12-21',
@@ -54,10 +54,6 @@ describe('weeklyReviews', () => {
     expect(merged.matchedPhotos).toBe(1);
     expect(merged.upserted).toHaveLength(2);
 
-    const rows: WeeklyReviewRow[] = [
-      { ...merged.upserted[0], status: 'approved' },
-      { ...merged.upserted[1], status: 'needs_fix' },
-    ];
     const existingToday: SavedStudentReport[] = [
       {
         id: 'keep-id',
@@ -69,8 +65,8 @@ describe('weeklyReviews', () => {
         photos: {},
       },
     ];
-    const generated = buildReportsFromApprovedRows(
-      rows,
+    const generated = buildReportsFromReviewRows(
+      merged.upserted,
       library,
       '2026-12-21',
       { ...DEFAULT_FORM_DATA, teacher1: 'Cô Hiền', zaloPhone: '0901234567' },
@@ -99,7 +95,7 @@ describe('weeklyReviews', () => {
         updatedAt: '2026-12-25T06:00:00.000Z',
       },
     ];
-    const generated = buildReportsFromApprovedRows(
+    const generated = buildReportsFromReviewRows(
       rows,
       [],
       '2026-12-21',

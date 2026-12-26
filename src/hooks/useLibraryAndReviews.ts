@@ -49,9 +49,8 @@ export function useLibraryAndReviews(firebaseEnabled: boolean) {
     handleAddReviewStudent: reviews.handleAddReviewStudent,
     handleAttachPhotoFromReview: reviews.handleAttachPhotoFromReview,
     handleImportWordCommentsToWeek: reviews.handleImportWordCommentsToWeek,
+    handleExportWordComments: reviews.handleExportWordComments,
     handleSaveReviewComment: reviews.handleSaveReviewComment,
-    handleApproveReviewRow: reviews.handleApproveReviewRow,
     handleResetWeekComments: reviews.handleResetWeekComments,
-    handleFlagReviewRow: reviews.handleFlagReviewRow,
   };
 }

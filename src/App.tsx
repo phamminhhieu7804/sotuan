@@ -38,16 +38,15 @@ export function App() {
     showNotice: showShareNotice,
   });
 
-  const handleGenerateApproved = (selectedRowIds: string[]) => {
+  const handleGenerateReports = (selectedRowIds: string[]) => {
     const idSet = new Set(selectedRowIds);
     const chosenRows = lib.weekRows.filter((row) => idSet.has(row.id));
-    if (reports.generateFromApproved(chosenRows, lib.studentPhotos, lib.selectedWeekKey) > 0) {
+    if (reports.generateFromReviews(chosenRows, lib.studentPhotos, lib.selectedWeekKey) > 0) {
       setReportsSubTab('saved');
       setActiveTab('reports');
     }
   };
 
-  const needsFixCount = lib.weekRows.filter((row) => row.status === 'needs_fix').length;
   const savedTodayCount = reports.dateCounts[reports.todayKey] ?? 0;
   const hasSaved = reports.savedReports.length > 0;
 
@@ -58,7 +57,6 @@ export function App() {
         activeTab={activeTab}
         onChangeTab={setActiveTab}
         photoCount={lib.studentPhotos.length}
-        needsFixCount={needsFixCount}
         savedTodayCount={savedTodayCount}
         firebaseSyncState={reports.firebaseSyncState}
         firebaseError={reports.firebaseError}
@@ -90,11 +88,10 @@ export function App() {
           onAddStudent={lib.handleAddReviewStudent}
           onAttachPhoto={lib.handleAttachPhotoFromReview}
           onImportWordComments={lib.handleImportWordCommentsToWeek}
+          onExportWordComments={lib.handleExportWordComments}
           onSaveComment={lib.handleSaveReviewComment}
-          onApproveRow={lib.handleApproveReviewRow}
           onResetWeek={lib.handleResetWeekComments}
-          onFlagNeedsFix={lib.handleFlagReviewRow}
-          onGenerateApproved={handleGenerateApproved}
+          onGenerateReports={handleGenerateReports}
           statusMessage={lib.reviewStatus}
           errorMessage={lib.reviewError}
         />
