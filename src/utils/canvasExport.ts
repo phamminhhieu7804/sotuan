@@ -1,28 +1,27 @@
 import type { PhotoMap, ReportFormData } from '../types/report';
-import { canvasToPngBlob, renderReportCanvas } from './reportCanvasDraw';
+import { canvasToPngBlob, releaseCanvas, renderReportCanvas } from './reportCanvasDraw';
 import { buildDownloadFilename } from './textWrap';
 
-/**
- * Renders and downloads a report card as PNG.
- */
-export async function downloadReportPng(form: ReportFormData, photos: PhotoMap): Promise<void> {
+async function renderToPngBlob(form: ReportFormData, photos: PhotoMap): Promise<Blob> {
   const canvas = await renderReportCanvas(form, photos);
-  const link = document.createElement('a');
-  link.href = canvas.toDataURL('image/png');
-  link.download = buildDownloadFilename(form.studentName);
-  link.click();
+  try {
+    return await canvasToPngBlob(canvas);
+  } finally {
+    releaseCanvas(canvas);
+  }
 }
 
 /**
- * Renders a report card to PNG bytes.
+ * Renders and downloads a report card as PNG via Object URL (avoids heavy base64 strings).
  */
-export async function renderReportPngBytes(
-  form: ReportFormData,
-  photos: PhotoMap,
-): Promise<Uint8Array> {
-  const canvas = await renderReportCanvas(form, photos);
-  const blob = await canvasToPngBlob(canvas);
-  return new Uint8Array(await blob.arrayBuffer());
+export async function downloadReportPng(form: ReportFormData, photos: PhotoMap): Promise<void> {
+  const blob = await renderToPngBlob(form, photos);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = buildDownloadFilename(form.studentName);
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
 /**
@@ -36,8 +35,7 @@ export async function copyReportImageToClipboard(
     return false;
   }
   try {
-    const canvas = await renderReportCanvas(form, photos);
-    const blob = await canvasToPngBlob(canvas);
+    const blob = await renderToPngBlob(form, photos);
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     return true;
   } catch {
@@ -53,8 +51,7 @@ export async function shareReportImage(
   form: ReportFormData,
   photos: PhotoMap,
 ): Promise<'shared' | 'copied' | 'fallback' | 'cancelled'> {
-  const canvas = await renderReportCanvas(form, photos);
-  const blob = await canvasToPngBlob(canvas);
+  const blob = await renderToPngBlob(form, photos);
   const file = new File([blob], buildDownloadFilename(form.studentName), { type: 'image/png' });
 
   if (navigator.canShare?.({ files: [file] })) {
@@ -95,8 +92,7 @@ export async function shareMultipleReportImages(
     const batch = entries.slice(i, i + 4);
     const rendered = await Promise.all(
       batch.map(async (entry) => {
-        const canvas = await renderReportCanvas(entry.form, entry.photos);
-        const blob = await canvasToPngBlob(canvas);
+        const blob = await renderToPngBlob(entry.form, entry.photos);
         return new File([blob], buildDownloadFilename(entry.form.studentName), { type: 'image/png' });
       }),
     );

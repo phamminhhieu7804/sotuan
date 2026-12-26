@@ -1,89 +1,25 @@
-.match-table-wrap {
-  max-height: 185px;
-  overflow-y: auto;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-}
-
-.match-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.match-table th {
-  position: sticky;
-  top: 0;
-  background: #f8fafc;
-  text-align: left;
-  padding: 5px 6px;
-  font-size: 11px;
-  color: #475569;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.match-table th:not(:first-child),
-.match-table td:not(:first-child) {
-  text-align: center;
-  width: 30px;
-}
-
-.match-table td {
-  padding: 5px 6px;
-  border-bottom: 1px solid #f1f5f9;
-  cursor: pointer;
-}
-
-.match-table tr:hover td {
-  background: #f8fafc;
-}
-
-.match-table tr.selected td {
-  background: #eff6ff;
-  font-weight: 700;
-}
-
-.match-name {
-  max-width: 135px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.match-empty {
-  text-align: center;
-  color: #64748b;
-  padding: 12px;
-}
-
-.status-ok {
-  color: #16a34a;
-  display: inline-flex;
-}
-
-.status-miss {
-  color: #dc2626;
-  display: inline-flex;
-}
-
 .preview-stage-wrapper {
   flex: 1;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
+  padding: 20px;
+  border-radius: 20px;
+  background: #ececf0;
+  box-shadow: inset 0 0 0 1px var(--apple-line);
 }
 
 .preview-stage-sizer {
   position: relative;
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
 }
 
 .report-canvas {
   position: relative;
   user-select: none;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .template-bg {
@@ -111,7 +47,7 @@
 .slot-hover-badge {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: rgba(29, 29, 31, 0.45);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -144,37 +80,64 @@
   pointer-events: none;
 }
 
-.date-pill-overlay {
-  position: absolute;
-  background: #fffbef;
-  color: #3a2e28;
-  font-weight: 700;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .app-layout,
   .app-layout.with-saved-panel {
     grid-template-columns: 1fr;
+    padding: 12px 12px calc(92px + env(safe-area-inset-bottom));
+    gap: 12px;
   }
 
   .control-panel,
   .saved-panel {
+    position: static;
     max-height: none;
-    border-right: none;
-    border-left: none;
-    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .reports-mobile-subnav {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 9999px;
+    background: rgba(118, 118, 128, 0.12);
+    width: 100%;
+  }
+
+  .subnav-pill {
+    flex: 1;
+    min-height: 36px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--apple-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .subnav-pill.active {
+    background: var(--apple-surface);
+    color: var(--apple-ink);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.09);
+  }
+
+  .app-layout[data-mobile-view='form'] .preview-area,
+  .app-layout[data-mobile-view='form'] .saved-panel,
+  .app-layout[data-mobile-view='preview'] .control-panel,
+  .app-layout[data-mobile-view='preview'] .saved-panel,
+  .app-layout[data-mobile-view='saved'] .control-panel,
+  .app-layout[data-mobile-view='saved'] .preview-area {
+    display: none;
   }
 }
 
 @media (max-width: 640px) {
-  .preview-area {
+  .preview-stage-wrapper {
     padding: 12px;
-    gap: 12px;
+    border-radius: 18px;
   }
 
   .preview-toolbar {
@@ -191,6 +154,25 @@
 
   .toolbar-actions {
     width: 100%;
-    justify-content: flex-end;
+  }
+
+  .toolbar-actions .btn-save-list,
+  .toolbar-actions .btn-share {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .field-group input,
+  .field-group textarea {
+    font-size: 16px;
+  }
+
+  .btn-save-shared {
+    min-height: 44px;
+  }
+
+  .action-chip-btn {
+    width: 38px;
+    height: 38px;
   }
 }

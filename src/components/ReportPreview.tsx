@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BookmarkPlus, ImagePlus, Share2 } from 'lucide-react';
 import {
   TEMPLATE_LAYOUT,
@@ -23,6 +23,13 @@ interface ReportPreviewProps {
 }
 
 const layout = TEMPLATE_LAYOUT;
+let measureCtxCache: CanvasRenderingContext2D | null | undefined;
+function getMeasureCtx(): CanvasRenderingContext2D | null {
+  if (measureCtxCache === undefined) {
+    measureCtxCache = document.createElement('canvas').getContext('2d');
+  }
+  return measureCtxCache;
+}
 
 export const ReportPreview: React.FC<ReportPreviewProps> = ({
   form,
@@ -37,6 +44,14 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.8);
+  const [fontsReady, setFontsReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!document.fonts?.ready) return;
+    void document.fonts.ready.then(() => { if (active) setFontsReady(true); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const el = wrapperRef.current;
@@ -54,21 +69,15 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   }, []);
 
   const box = layout.commentBox;
-  const getDynamicComments = () => {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    return layoutDynamicCommentBlocks(
-      form.comment ?? '',
-      box.maxWidth,
-      box.maxHeight,
-      (fontSize, str) => {
-        if (!ctx) return str.length * fontSize * 0.55;
-        ctx.font = `${box.weight} ${fontSize}px 'Nunito', 'Quicksand', sans-serif`;
-        return ctx.measureText(str).width;
-      },
-    );
-  };
-  const commentLayout = getDynamicComments();
+  const commentLayout = useMemo(() => {
+    const ctx = getMeasureCtx();
+    const fontFamily = fontsReady ? "'Nunito', 'Quicksand', sans-serif" : "'Nunito', 'Quicksand', sans-serif";
+    return layoutDynamicCommentBlocks(form.comment ?? '', box.maxWidth, box.maxHeight, (fontSize, str) => {
+      if (!ctx) return str.length * fontSize * 0.55;
+      ctx.font = `${box.weight} ${fontSize}px ${fontFamily}`;
+      return ctx.measureText(str).width;
+    });
+  }, [form.comment, box.maxWidth, box.maxHeight, box.weight, fontsReady]);
   const cardHeight = computeDynamicCardHeight(
     commentLayout.lines,
     box.topY,
@@ -260,12 +269,7 @@ export const ReportPreview: React.FC<ReportPreviewProps> = ({
   );
 };
 
-interface OverlayTextProps {
-  text: string;
-  slot: TextSlot;
-}
-
-const OverlayText: React.FC<OverlayTextProps> = ({ text, slot }) => {
+const OverlayText: React.FC<{ text: string; slot: TextSlot }> = ({ text, slot }) => {
   if (!text.trim()) return null;
   const centered = slot.align === 'center';
   return (

@@ -80,6 +80,8 @@ export function applySharedToForm(
     ...current,
     className: shared.className ?? '',
     week: shared.week ?? '',
+    fromDate: shared.fromDate || current.fromDate,
+    toDate: shared.toDate || current.toDate,
     teacher1: shared.teacher1 || DEFAULT_FORM_DATA.teacher1,
     teacher2: shared.teacher2 || DEFAULT_FORM_DATA.teacher2,
     teacher3: shared.teacher3 || DEFAULT_FORM_DATA.teacher3,
@@ -106,6 +108,13 @@ export function saveSavedReports(items: SavedStudentReport[]): boolean {
     localStorage.setItem(SAVED_REPORTS_KEY, JSON.stringify(items));
     return true;
   } catch {
+    // Fallback without heavy base64 images so text and sent statuses survive offline reloads.
+    try {
+      const compact = items.map((item) => ({ ...item, photos: {} }));
+      localStorage.setItem(SAVED_REPORTS_KEY, JSON.stringify(compact));
+    } catch {
+      // Storage completely full or unavailable
+    }
     return false;
   }
 }
@@ -119,11 +128,20 @@ export function loadStudentPhotosCache(): StudentPhotoItem[] {
   }
 }
 
-export function saveStudentPhotosCache(items: StudentPhotoItem[]): void {
+export function saveStudentPhotosCache(items: StudentPhotoItem[]): boolean {
   try {
     localStorage.setItem(STUDENT_PHOTOS_KEY, JSON.stringify(items));
+    return true;
   } catch {
-    // Ignore quota errors; Firestore keeps authoritative copy
+    try {
+      const compact = items.map((item) =>
+        item.avatar?.startsWith('data:') ? { ...item, avatar: '' } : item,
+      );
+      localStorage.setItem(STUDENT_PHOTOS_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore secondary quota error
+    }
+    return false;
   }
 }
 
@@ -136,10 +154,11 @@ export function loadWeeklyReviewsCache(): WeeklyReviewRow[] {
   }
 }
 
-export function saveWeeklyReviewsCache(items: WeeklyReviewRow[]): void {
+export function saveWeeklyReviewsCache(items: WeeklyReviewRow[]): boolean {
   try {
     localStorage.setItem(WEEKLY_REVIEWS_KEY, JSON.stringify(items));
+    return true;
   } catch {
-    // Ignore quota errors; Firestore keeps authoritative copy
+    return false;
   }
 }

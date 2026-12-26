@@ -25,6 +25,7 @@ export const PhotoSlotGrid: React.FC<PhotoSlotGridProps> = ({
             className="icon-btn-danger"
             onClick={() => onRemovePhoto('avatar')}
             title="Xóa ảnh này"
+            aria-label="Xóa ảnh đại diện bé"
           >
             <Trash2 size={14} />
           </button>
@@ -35,9 +36,14 @@ export const PhotoSlotGrid: React.FC<PhotoSlotGridProps> = ({
         {preview ? (
           <img src={preview} alt="Ảnh đại diện bé" className="photo-thumb" />
         ) : (
-          <div className="photo-placeholder">
-            <ImagePlus size={20} />
-            <span>Chọn ảnh đại diện bé</span>
+          <div className="photo-placeholder-row">
+            <span className="photo-icon-tile">
+              <ImagePlus size={18} />
+            </span>
+            <span className="photo-placeholder-copy">
+              <strong>Chọn ảnh đại diện</strong>
+              <span>Chạm để tải hoặc đổi ảnh</span>
+            </span>
           </div>
         )}
         <input

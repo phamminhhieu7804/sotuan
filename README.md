@@ -1,16 +1,14 @@
-# Phiếu Nhận Xét Cuối Tuần
+# Sổ Tuần (Phiếu Nhận Xét Cuối Tuần)
 
-Ứng dụng web tạo phiếu **Nhận xét cuối tuần** cho bé theo đúng mẫu form (hỗ trợ cả mẫu **Bé trai - Xanh mint** và **Bé gái - Hồng pastel**).
+Ứng dụng web cho nhóm giáo viên mầm non quản lý hồ sơ học sinh, soạn và duyệt nhận xét tuần, sau đó tạo và gửi phiếu PNG qua Zalo.
 
 ## Tính năng chính
-- Chuyển đổi giữa mẫu Bé trai và Bé gái.
-- Nhập đầy đủ thông tin theo đúng vị trí trên phiếu: Họ và tên bé, Lớp, Tuần, Từ ngày, đến ngày, Nhận xét của cô (tối đa 9 dòng), Giáo viên, Phụ huynh.
-- Hỗ trợ tải lên **6 hình ảnh**: 1 ảnh đại diện của bé + 5 ảnh hoạt động của bé (có nút chọn nhanh 5 ảnh cùng lúc hoặc bấm trực tiếp vào từng khung trên phiếu).
-- **Lưu thông tin dùng chung**: lưu Lớp, Tuần, Từ ngày, đến ngày, Nhận xét, Giáo viên, Phụ huynh (và tùy chọn lưu kèm 5 ảnh hoạt động của lớp) vào trình duyệt; riêng **Họ và tên bé** luôn tự nhập cho từng bé, kèm nút **Bé tiếp theo** để làm nhanh cho cả lớp.
-- **Tải phiếu về (PNG)**: xuất ảnh độ phân giải cao (`2048 x 1448`) đúng chuẩn bố cục.
+- **Hồ sơ:** Lưu danh sách học sinh và ảnh đại diện dùng chung; thêm/sửa/xóa bé và nhập gộp ảnh từ file Word (`.docx`).
+- **Nhận xét:** Bảng nhận xét theo tuần (tự tạo danh sách đầu tuần mới từ Hồ sơ), nhập nhanh từ file Word, gõ tới đâu đồng bộ tới đó, khóa dòng đang sửa để tránh ghi đè, trạng thái `Chờ duyệt` / `Đã duyệt` / `Cần sửa` và giữ tối đa 8 tuần gần nhất.
+- **Gửi Zalo:** Chuyển các bé đã duyệt thành phiếu PNG (độ phân giải 2x qua HTML5 Canvas), lưu lịch sử 30 ngày gần nhất, mở thẳng Zalo theo SĐT người gửi và hỗ trợ gửi hoặc tải từng phiếu/hàng loạt.
 
 ## Chạy cục bộ
-1. Sao chép `.env.example` thành `.env` và điền thông số Firebase (`VITE_FIREBASE_*`) nếu cần đồng bộ Firestore + Analytics không cần đăng nhập (nếu bỏ trống app vẫn hoạt động qua `localStorage`).
+1. Sao chép `.env.example` thành `.env` và điền thông số Firebase (`VITE_FIREBASE_*`) nếu cần đồng bộ Firestore realtime không cần đăng nhập (bỏ trống app vẫn chạy cục bộ qua `localStorage`).
 2. Cài đặt và khởi chạy:
 ```bash
 npm install

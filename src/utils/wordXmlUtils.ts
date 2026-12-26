@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import type { StudentRow } from '../types/report';
+import { stripVietnameseDiacritics } from './textWrap';
 
 export interface WordCommentRow {
   studentName: string;
@@ -14,14 +14,6 @@ export interface WordPhotoRow {
 export interface PhotoParseResult {
   rows: WordPhotoRow[];
   hasFloatingImages: boolean;
-}
-
-export interface MatchBuildResult {
-  students: StudentRow[];
-  matchedPhotoCount: number;
-  missingPhotoCount: number;
-  unmatchedPhotoNames: string[];
-  ambiguousCount: number;
 }
 
 export const HEADER_NAME_TOKENS = new Set([
@@ -56,11 +48,7 @@ export function cleanNameForMatch(value: string): string {
 }
 
 export function normalizeHeader(value: string): string {
-  return stripInvisible(value)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+  return stripVietnameseDiacritics(stripInvisible(value))
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
@@ -195,6 +183,22 @@ export function findAllColPairs(headers: string[]): Array<{ photoIdx: number; na
   return pairs;
 }
 
+import {
+  findZipEntryByPath,
+  MAX_XML_UNCOMPRESSED_BYTES,
+  parseXmlOrThrow,
+  readZipEntryBytesLimited,
+} from './wordZipUtils';
+
+export {
+  bytesToBase64,
+  findZipEntryByPath,
+  MAX_IMAGE_UNCOMPRESSED_BYTES,
+  MAX_XML_UNCOMPRESSED_BYTES,
+  parseXmlOrThrow,
+  readZipEntryBytesLimited,
+} from './wordZipUtils';
+
 const MAX_DOCX_BYTES = 25 * 1024 * 1024;
 
 export async function openDocxXml(file: File): Promise<{ zip: JSZip; xmlText: string }> {
@@ -202,25 +206,24 @@ export async function openDocxXml(file: File): Promise<{ zip: JSZip; xmlText: st
     throw new Error('File Word quá lớn (giới hạn tối đa 25 MB).');
   }
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
-  const docFile =
-    zip.file('word/document.xml') ??
-    zip.file('word\\document.xml') ??
-    zip.file(/word[\\/]document\.xml$/i)[0];
+  const docFile = findZipEntryByPath(zip, 'word/document.xml');
   if (!docFile) {
     throw new Error('File Word không hợp lệ (không tìm thấy word/document.xml).');
   }
-  return { zip, xmlText: await docFile.async('text') };
+  const bytes = await readZipEntryBytesLimited(docFile, MAX_XML_UNCOMPRESSED_BYTES, 'Nội dung file Word');
+  return { zip, xmlText: new TextDecoder('utf-8').decode(bytes) };
 }
 
 export function parseRelsMap(relsXml: string): Map<string, string> {
-  const doc = new DOMParser().parseFromString(relsXml, 'text/xml');
+  const doc = parseXmlOrThrow(relsXml, 'File liên kết ảnh trong Word');
   const map = new Map<string, string>();
   for (const rel of Array.from(doc.getElementsByTagName('Relationship'))) {
     const id = rel.getAttribute('Id');
     const target = rel.getAttribute('Target');
-    if (id && target) {
-      map.set(id, target.replace(/^(\.\.\/)+/, '').replace(/^\/+/, ''));
-    }
+    if (!id || !target) continue;
+    const cleaned = target.replace(/\\/g, '/').replace(/^(\.\.\/)+/, '').replace(/^\/+/, '').replace(/\/+/g, '/');
+    if (cleaned.split('/').includes('..')) continue;
+    map.set(id, cleaned);
   }
   return map;
 }

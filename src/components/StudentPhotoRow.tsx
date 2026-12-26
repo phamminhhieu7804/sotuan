@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, UserRound } from 'lucide-react';
+import { ImageOff, Trash2, UserRound } from 'lucide-react';
 import type { StudentPhotoItem } from '../types/report';
 
 interface StudentPhotoRowProps {
@@ -25,13 +25,16 @@ export const StudentPhotoRow: React.FC<StudentPhotoRowProps> = ({
   onRemoveAvatar,
   onDeleteStudent,
 }) => (
-  <tr>
-    <td className="col-stt" data-label="STT">
+  <tr className="photo-student-row">
+    <td className="col-stt tabular-nums" data-label="STT">
       {index + 1}
     </td>
     <td className="col-photo" data-label="Ảnh">
-      <label className="table-avatar-btn" title="Bấm để đổi ảnh">
-        {item.avatar ? <img src={item.avatar} alt={item.name} /> : <UserRound size={22} />}
+      <label
+        className={`table-avatar-btn ${!item.avatar ? 'is-missing' : ''}`}
+        title="Bấm để đổi ảnh"
+      >
+        {item.avatar ? <img src={item.avatar} alt={item.name} /> : <UserRound size={20} />}
         <span className="avatar-change-tag">Đổi ảnh</span>
         <input
           type="file"
@@ -47,11 +50,12 @@ export const StudentPhotoRow: React.FC<StudentPhotoRowProps> = ({
         />
       </label>
     </td>
-    <td data-label="Tên bé">
+    <td className="col-photo-name" data-label="Tên bé">
       <input
         type="text"
         className="table-name-input"
         value={value}
+        aria-label={`Tên học sinh ${item.name}`}
         onFocus={onFocusName}
         onChange={(e) => onChangeName(e.target.value)}
         onKeyDown={(e) => {
@@ -59,22 +63,24 @@ export const StudentPhotoRow: React.FC<StudentPhotoRowProps> = ({
         }}
         onBlur={onBlurName}
       />
+      {!item.avatar && <span className="photo-missing-hint">Chưa có ảnh đại diện</span>}
     </td>
     <td className="col-actions" data-label="Thao tác">
-      <div className="row-btn-group">
+      <div className="row-btn-group photo-row-actions">
         {item.avatar && (
           <button
             type="button"
-            className="action-btn-touch"
+            className="action-btn-touch btn-remove-photo"
             onClick={onRemoveAvatar}
             title="Xóa ảnh đại diện (giữ tên bé)"
           >
-            Xóa ảnh
+            <ImageOff size={14} />
+            <span>Xóa ảnh</span>
           </button>
         )}
         <button
           type="button"
-          className="action-btn-touch danger"
+          className="action-btn-touch danger icon-pill-action"
           onClick={() => {
             if (
               window.confirm(
@@ -85,8 +91,9 @@ export const StudentPhotoRow: React.FC<StudentPhotoRowProps> = ({
             }
           }}
           title="Xóa học sinh"
+          aria-label={`Xóa học sinh ${item.name}`}
         >
-          <Trash2 size={15} />
+          <Trash2 size={14} />
           <span>Xóa</span>
         </button>
       </div>

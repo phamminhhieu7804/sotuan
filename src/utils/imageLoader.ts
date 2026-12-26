@@ -10,20 +10,29 @@ export function downscaleDataUrl(
     const img = new Image();
     img.onerror = () => reject(new Error('Tệp không phải hình ảnh hợp lệ.'));
     img.onload = () => {
+      if (img.width <= 0 || img.height <= 0) {
+        reject(new Error('Tệp hình ảnh bị lỗi hoặc kích thước bằng 0.'));
+        return;
+      }
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const width = Math.round(img.width * scale);
-      const height = Math.round(img.height * scale);
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
+        canvas.width = 0;
+        canvas.height = 0;
         resolve(dataUrl);
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+      const output = canvas.toDataURL('image/jpeg', quality);
+      canvas.width = 0;
+      canvas.height = 0;
+      resolve(output);
     };
     img.src = dataUrl;
   });

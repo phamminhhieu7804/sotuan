@@ -81,7 +81,7 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
       return next;
     });
   };
-  const handleLostLock = (rowId: string) => {
+  const handleLostLock = (rowId: string, reason: 'conflict' | 'error' = 'conflict') => {
     cancelPending(rowId);
     const target = focusBaselineRef.current[rowId] ?? rowsRef.current.find((r) => r.id === rowId);
     delete focusBaselineRef.current[rowId];
@@ -91,11 +91,11 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
     clearDraftValue(rowId);
     setUnlockedApprovedIds((prev) => prev.filter((id) => id !== rowId));
     const label = target?.studentName ? `bé "${target.studentName}"` : 'này';
-    setLocalError(
-      typed && target && typed.trim() !== target.comment.trim()
-        ? `Giáo viên khác vừa bấm sửa ô ${label} trước. Chữ bạn vừa gõ chưa lưu: "${typed}"`
-        : `Giáo viên khác vừa bấm sửa ô ${label} trước. Vui lòng chờ ô mở khóa.`,
-    );
+    const hasUnsaved = Boolean(typed && target && typed.trim() !== target.comment.trim());
+    const prefix = reason === 'error'
+      ? `Không khóa được ô ${label} do lỗi mạng hoặc quyền Firestore.`
+      : `Giáo viên khác vừa bấm sửa ô ${label} trước.`;
+    setLocalError(hasUnsaved ? `${prefix} Chữ chưa lưu: "${typed}"` : `${prefix} Vui lòng thử lại.`);
   };
   const { isLockedByOther, getActiveLockPayload, acquireLock, releaseLock, lockError } = useReviewLocks(firebaseEnabled, rows, handleLostLock);
 
@@ -158,7 +158,8 @@ export const WeeklyReviewPanel: React.FC<WeeklyReviewPanelProps> = ({
     focusBaselineRef.current[row.id] = row;
     setDraftValue(row.id, row.comment, false);
     setFocusSnapshotAt((prev) => ({ ...prev, [row.id]: row.updatedAt }));
-    if ((await acquireLock(row.id)) === 'denied') handleLostLock(row.id);
+    const outcome = await acquireLock(row.id);
+    if (outcome !== 'acquired') handleLostLock(row.id, outcome === 'error' ? 'error' : 'conflict');
   };
 
   const handleBlurComment = async (row: WeeklyReviewRow) => {

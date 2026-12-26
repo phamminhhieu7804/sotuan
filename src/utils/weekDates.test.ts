@@ -19,6 +19,12 @@ describe('getSchoolWeekDates', () => {
     const res = getSchoolWeekDates(new Date(2027, 0, 3));
     expect(res).toEqual({ fromDate: '28/12/2026', toDate: '01/01/2027' });
   });
+
+  it('uses Asia/Ho_Chi_Minh timezone across UTC midnight boundary', () => {
+    // 2026-12-20T18:00:00Z is Monday 2026-12-21 01:00 in Vietnam.
+    const res = getSchoolWeekDates(new Date('2026-12-20T18:00:00Z'));
+    expect(res).toEqual({ fromDate: '21/12/2026', toDate: '25/12/2026' });
+  });
 });
 
 describe('report header helpers', () => {

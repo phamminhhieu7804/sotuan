@@ -29,7 +29,7 @@ interface ReviewRowItemProps {
   onConfirmFlag: () => void;
 }
 
-export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
+export const ReviewRowItem: React.FC<ReviewRowItemProps> = React.memo(({
   row,
   index,
   photo,
@@ -104,17 +104,21 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
               }}
             />
           </label>
-          <div>
+          <div className="review-student-meta">
             <div className="review-student-name">{photo?.name ?? row.studentName}</div>
-            {isLockedByOther && (
-              <span className="editing-lock-badge">
-                <Lock size={11} />
-                Đang có giáo viên sửa ô này
-              </span>
-            )}
-            {!photo?.avatar && <span className="missing-photo-tag">Bấm ảnh để thêm</span>}
-            {row.status === 'approved' && <span className="status-pill approved">Đã duyệt</span>}
-            {row.status === 'needs_fix' && <span className="status-pill needs_fix">Cần sửa</span>}
+            <div className="review-badge-stack">
+              {isLockedByOther && (
+                <span className="editing-lock-badge">
+                  <Lock size={11} />
+                  Giáo viên khác đang sửa
+                </span>
+              )}
+              {!photo?.avatar && (
+                <span className="missing-photo-tag">Thiếu ảnh · Bấm để thêm</span>
+              )}
+              {row.status === 'approved' && <span className="status-pill approved">Đã duyệt</span>}
+              {row.status === 'needs_fix' && <span className="status-pill needs_fix">Cần sửa</span>}
+            </div>
           </div>
         </div>
       </td>
@@ -214,4 +218,4 @@ export const ReviewRowItem: React.FC<ReviewRowItemProps> = ({
       </td>
     </tr>
   );
-};
+});

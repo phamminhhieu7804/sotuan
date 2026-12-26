@@ -13,7 +13,7 @@ import {
   renewReviewLock,
 } from '../utils/reviewLockSync';
 
-export type AcquireOutcome = 'acquired' | 'denied';
+export type AcquireOutcome = 'acquired' | 'denied' | 'error';
 const LOCK_CHANNEL_NAME = 'so_tuan_review_locks_v1';
 
 type LockBroadcastMsg =
@@ -37,7 +37,7 @@ export function useReviewLocks(
   const heldLocksRef = useRef<Map<string, number>>(new Map());
   const deniedRowIdsRef = useRef<Set<string>>(new Set());
   const releaseTimersRef = useRef<Map<string, number>>(new Map());
-  const cleanedOrphansRef = useRef<Set<string>>(new Set());
+  const didCleanOrphansRef = useRef(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const onLostLockRef = useRef(onLostLock);
 
@@ -161,26 +161,16 @@ export function useReviewLocks(
     return () => window.clearInterval(id);
   }, [firebaseEnabled, clientId]);
 
-  // Release any orphaned lock owned by this same tab after a page reload (F5),
-  // since browsers often abort the async Firestore release during unload.
+  // Release any orphaned lock owned by this same tab once after initial rows load.
   useEffect(() => {
-    if (!firebaseEnabled) return;
+    if (!firebaseEnabled || didCleanOrphansRef.current || rows.length === 0) return;
+    didCleanOrphansRef.current = true;
     for (const row of rows) {
       const lock = row.editingLock;
       if (!lock || lock.holderId !== clientId) continue;
       if (activeRowIdRef.current === row.id || heldLocksRef.current.has(row.id)) continue;
-      const key = `${row.id}:${lock.acquiredAt}`;
-      if (cleanedOrphansRef.current.has(key)) continue;
-      cleanedOrphansRef.current.add(key);
-      channelRef.current?.postMessage({
-        type: 'release',
-        rowId: row.id,
-        holderId: clientId,
-        acquiredAt: lock.acquiredAt,
-      });
-      void releaseReviewLock(row.id, clientId, lock.acquiredAt).catch(() => {
-        cleanedOrphansRef.current.delete(key);
-      });
+      channelRef.current?.postMessage({ type: 'release', rowId: row.id, holderId: clientId, acquiredAt: lock.acquiredAt });
+      void releaseReviewLock(row.id, clientId, lock.acquiredAt).catch(() => {});
     }
   }, [firebaseEnabled, rows, clientId]);
 
@@ -252,14 +242,25 @@ export function useReviewLocks(
 
       if (!firebaseEnabled) return 'acquired';
 
+      const dropAttempt = () => {
+        if (activeRowIdRef.current === rowId) activeRowIdRef.current = null;
+        heldLocksRef.current.delete(rowId);
+        deniedRowIdsRef.current.add(rowId);
+        channelRef.current?.postMessage({ type: 'release', rowId, holderId: clientId, acquiredAt: token });
+      };
       try {
-        await claimReviewLockFast(rowId, clientId, token);
+        const result = await claimReviewLockFast(rowId, clientId, token);
+        if (result.status === 'denied') {
+          dropAttempt();
+          setLocalLocks((prev) => ({ ...prev, [rowId]: result.heldBy }));
+          return 'denied';
+        }
         if (activeRowIdRef.current !== rowId) scheduleRelease(rowId);
         return 'acquired';
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Không thể tạo khóa sửa ô.';
-        setLockError(`Không đồng bộ được trạng thái đang sửa: ${msg}`);
-        return 'acquired';
+        dropAttempt();
+        setLockError(`Không đồng bộ được trạng thái đang sửa: ${err instanceof Error ? err.message : 'Lỗi khóa ô.'}`);
+        return 'error';
       }
     },
     [cancelReleaseTimer, firebaseEnabled, mergedLocks, clientId, scheduleRelease],
@@ -280,11 +281,7 @@ export function useReviewLocks(
   ).length;
 
   return {
-    activeLockCount,
-    lockError,
-    isLockedByOther,
-    getActiveLockPayload,
-    acquireLock,
-    releaseLock,
+    activeLockCount, lockError, isLockedByOther,
+    getActiveLockPayload, acquireLock, releaseLock,
   };
 }

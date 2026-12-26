@@ -1,10 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import {
-  buildMatchedStudentList,
-  normalizeStudentKey,
-  parseWordCommentsFromXml,
-} from './wordParser';
+import { normalizeStudentKey, parseWordCommentsFromXml } from './wordParser';
 
 describe('wordParser', () => {
   it('parses 2-column evaluation tables (Tên | Nhận xét) and ignores merged titles', () => {
@@ -126,51 +122,7 @@ describe('wordParser', () => {
     expect(normalizeStudentKey('Đoàn Phúc Anh')).toBe('doan phuc anh');
   });
 
-  it('uses evaluation Word as primary source and matches photos case/diacritic-insensitively', () => {
-    const commentPool = [
-      { studentName: 'Nguyễn Minh Triết', comment: 'Bé tiếp thu tốt.' },
-      { studentName: 'Handojo Thuỳ Chi', comment: 'Bé điềm đạm.' },
-      { studentName: 'Đoàn Phúc Anh', comment: 'Bé vui vẻ.' },
-    ];
-    const photoPool = [
-      { studentName: 'NGUYEN MINH TRIET', avatar: 'data:image/jpeg;base64,triet' },
-      { studentName: 'handojo thùy chi\u200B', avatar: 'data:image/jpeg;base64,chi' },
-      { studentName: 'Lê Nguyễn Chiêu Dương', avatar: 'data:image/jpeg;base64,duong' },
-    ];
-
-    const res = buildMatchedStudentList(commentPool, photoPool);
-    expect(res.matchedPhotoCount).toBe(2);
-    expect(res.missingPhotoCount).toBe(1);
-    expect(res.ambiguousCount).toBe(0);
-    expect(res.unmatchedPhotoNames).toEqual(['Lê Nguyễn Chiêu Dương']);
-    expect(res.students).toEqual([
-      {
-        studentName: 'Nguyễn Minh Triết',
-        comment: 'Bé tiếp thu tốt.',
-        avatar: 'data:image/jpeg;base64,triet',
-      },
-      {
-        studentName: 'Handojo Thuỳ Chi',
-        comment: 'Bé điềm đạm.',
-        avatar: 'data:image/jpeg;base64,chi',
-      },
-      {
-        studentName: 'Đoàn Phúc Anh',
-        comment: 'Bé vui vẻ.',
-      },
-    ]);
-  });
-
-  it('does not blindly match ambiguous diacritic-only duplicate names', () => {
-    const commentPool = [{ studentName: 'Nguyen An', comment: 'Tốt' }];
-    const photoPool = [
-      { studentName: 'Nguyễn An', avatar: 'data:image/jpeg;base64,a1' },
-      { studentName: 'Nguyễn Ấn', avatar: 'data:image/jpeg;base64,a2' },
-    ];
-
-    const res = buildMatchedStudentList(commentPool, photoPool);
-    expect(res.ambiguousCount).toBe(1);
-    expect(res.missingPhotoCount).toBe(1);
-    expect(res.students[0].avatar).toBeUndefined();
+  it('throws a clear Vietnamese error for malformed XML', () => {
+    expect(() => parseWordCommentsFromXml('<w:document><w:body>')).toThrow(/XML/);
   });
 });

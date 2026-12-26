@@ -49,7 +49,14 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
           </p>
         </div>
         <div className="week-nav-group">
-          <button type="button" className="btn-icon-sm" disabled={!canPrev} onClick={() => onChangeWeek(prevWeek)} title="Tuần trước">
+          <button
+            type="button"
+            className="btn-icon-sm"
+            disabled={!canPrev}
+            onClick={() => onChangeWeek(prevWeek)}
+            title="Tuần trước"
+            aria-label="Tuần trước"
+          >
             <ChevronLeft size={15} />
           </button>
           <select className="week-select" value={weekKey} onChange={(e) => onChangeWeek(e.target.value)}>
@@ -62,7 +69,14 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
               );
             })}
           </select>
-          <button type="button" className="btn-icon-sm" disabled={!canNext} onClick={() => onChangeWeek(nextWeek)} title="Tuần sau">
+          <button
+            type="button"
+            className="btn-icon-sm"
+            disabled={!canNext}
+            onClick={() => onChangeWeek(nextWeek)}
+            title="Tuần sau"
+            aria-label="Tuần sau"
+          >
             <ChevronRight size={15} />
           </button>
         </div>
@@ -93,7 +107,8 @@ export const ReviewToolbar: React.FC<ReviewToolbarProps> = ({
         </button>
         <button type="button" className="btn-secondary-touch" onClick={() => wordInputRef.current?.click()}>
           <FileText size={15} />
-          Nhập nhanh từ Word
+          <span className="btn-label-desktop">Nhập nhanh từ Word</span>
+          <span className="btn-label-mobile">Nhập Word</span>
         </button>
         <input
           ref={wordInputRef}

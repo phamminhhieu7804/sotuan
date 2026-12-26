@@ -1,52 +1,140 @@
+.btn-label-mobile {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .top-nav-shell {
-    padding: 8px 10px 0;
+    height: 54px;
+    padding: 0 14px;
   }
 
-  .top-tab-bar {
-    gap: 2px;
-  }
-
-  .top-tab-btn {
-    flex: 1;
-    min-height: 46px;
-    padding: 6px 4px;
-    font-size: 13px;
-    gap: 4px;
-  }
-
-  .tab-label-desktop {
+  .desktop-tab-bar,
+  .sync-label-desktop,
+  .btn-label-desktop {
     display: none;
   }
 
-  .tab-label-mobile {
+  .sync-label-mobile,
+  .btn-label-mobile {
     display: inline;
   }
 
+  .mobile-floating-nav {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: 440px;
+    margin: 0 auto;
+    height: 60px;
+    z-index: 40;
+    padding: 5px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .mobile-nav-btn {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--apple-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .mobile-nav-btn.active {
+    background: var(--apple-accent);
+    color: #fff;
+  }
+
+  .mobile-nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 22%;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mobile-nav-badge.alert {
+    background: var(--apple-red);
+    color: #fff;
+  }
+
+  .mobile-nav-badge.neutral {
+    background: rgba(0, 0, 0, 0.08);
+    color: var(--apple-secondary);
+  }
+
+  .mobile-nav-btn.active .mobile-nav-badge {
+    background: #fff;
+    color: var(--apple-accent);
+  }
+
   .tab-page-container {
-    padding: 10px 10px 36px;
+    padding: 10px 12px calc(92px + env(safe-area-inset-bottom));
   }
 
   .workspace-card {
-    padding: 12px;
-    border-radius: 12px;
+    padding: 14px;
+    border-radius: 20px;
+    gap: 12px;
+  }
+
+  .workspace-header h2 {
+    font-size: 18px;
+  }
+
+  .week-nav-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .week-select {
+    flex: 1;
+    text-align: center;
+    font-size: 15px;
   }
 
   .btn-generate-approved {
     margin-left: 0;
     width: 100%;
-  }
-
-  .review-toolbar > button:not(.btn-reset-week-square),
-  .workspace-actions > button {
-    flex: 1 1 140px;
     min-height: 44px;
   }
 
+  .review-toolbar > button:not(.btn-reset-week-square):not(.btn-generate-approved),
+  .workspace-actions > button {
+    flex: 1 1 120px;
+    min-height: 42px;
+  }
+
   .review-toolbar > .btn-reset-week-square {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
   }
 
   .search-bar-wrap.compact {
@@ -58,22 +146,27 @@
   .table-comment-input,
   .flag-note-editor input,
   .inline-text-input,
-  .search-bar-wrap input,
-  .week-select {
+  .search-bar-wrap input {
     font-size: 16px;
   }
 
-  .btn-primary-action,
-  .btn-secondary-touch,
-  .btn-generate-approved,
-  .btn-approve-touch,
-  .btn-flag-touch,
-  .btn-flag-confirm,
-  .action-btn-touch {
-    min-height: 42px;
+  .review-filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    width: 100%;
   }
 
-  /* Transform tables into clean vertical cards on phones (no horizontal scrolling). */
+  .review-filter-chips .filter-chip-lg {
+    min-height: 36px;
+  }
+
+  /* Reviews table becomes clean compact cards on mobile */
+  .responsive-table-wrap {
+    box-shadow: none;
+    overflow: visible;
+  }
+
   .data-table,
   .data-table tbody,
   .data-table tr,
@@ -87,16 +180,31 @@
   }
 
   .data-table tr {
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
+    border-radius: 18px;
     padding: 12px;
     margin-bottom: 10px;
-    background: #fff;
+    background: var(--apple-surface);
+    box-shadow: var(--apple-shadow-card);
+  }
+
+  .data-table tr.row-needs-fix {
+    background: #fff7f6;
+    box-shadow: inset 3.5px 0 0 var(--apple-red), 0 0 0 1px rgba(255, 59, 48, 0.16);
+  }
+
+  .data-table tr.row-approved {
+    background: #f6fdf8;
+    box-shadow: inset 3.5px 0 0 var(--apple-green), 0 0 0 1px rgba(52, 199, 89, 0.18);
+  }
+
+  .data-table tr.row-revised:not(.row-approved):not(.row-needs-fix) {
+    background: #fffaf0;
+    box-shadow: inset 3.5px 0 0 var(--apple-amber), 0 0 0 1px rgba(255, 149, 0, 0.2);
   }
 
   .data-table td {
     border: none;
-    padding: 5px 0;
+    padding: 4px 0;
   }
 
   .data-table td.col-stt,
@@ -106,23 +214,42 @@
 
   .col-photo,
   .col-student,
-  .col-status,
   .col-actions,
   .col-manager {
     width: 100%;
   }
 
-  .data-table td.col-photo {
-    display: flex;
-    justify-content: center;
-    padding: 4px 0 8px;
+  /* Compact 2-line grid rows for Student Photo Library on mobile (shows both Xóa ảnh and Xóa) */
+  .data-table tr.photo-student-row {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas: 'photo name' 'photo actions';
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 4px;
+    padding: 10px 12px;
+    margin-bottom: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid var(--apple-line);
   }
 
-  .review-filter-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 4px;
+  .data-table tr.photo-student-row:first-child { border-radius: 16px 16px 0 0; }
+  .data-table tr.photo-student-row:last-child { border-radius: 0 0 16px 16px; border-bottom: none; }
+  .data-table tr.photo-student-row:only-child { border-radius: 16px; }
+  .data-table tr.photo-student-row td.col-photo { grid-area: photo; width: auto; padding: 0; }
+  .data-table tr.photo-student-row td.col-photo-name { grid-area: name; min-width: 0; padding: 0; }
+
+  .data-table tr.photo-student-row .table-name-input {
+    padding: 4px 6px;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 600;
   }
+
+  .data-table tr.photo-student-row td.col-actions { grid-area: actions; width: 100%; padding: 0; }
+  .data-table tr.photo-student-row .photo-row-actions { justify-content: flex-start; gap: 8px; padding-left: 4px; }
+  .data-table tr.photo-student-row .photo-row-actions > button { flex: 0 0 auto; min-height: 30px; padding: 0 12px; font-size: 12px; }
 
   .row-btn-group,
   .row-btn-group.vertical-desktop {
@@ -132,5 +259,10 @@
 
   .row-btn-group > button {
     flex: 1;
+    min-height: 40px;
+  }
+
+  .btn-unlock-edit {
+    min-height: 36px;
   }
 }

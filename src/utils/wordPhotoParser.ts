@@ -1,23 +1,24 @@
 import type JSZip from 'jszip';
-import type { StudentRow } from '../types/report';
 import {
+  bytesToBase64,
   expandRowCells,
   extractCellText,
   extractFirstImageRelId,
   findAllColPairs,
+  findZipEntryByPath,
   getDirectChildrenByLocalName,
   getTables,
   hasFloatingAnchor,
   HEADER_NAME_TOKENS,
   inferImageMime,
+  MAX_IMAGE_UNCOMPRESSED_BYTES,
+  MAX_XML_UNCOMPRESSED_BYTES,
   normalizeHeader,
-  normalizeNameExact,
-  normalizeStudentKey,
   openDocxXml,
   parseRelsMap,
-  type MatchBuildResult,
+  parseXmlOrThrow,
+  readZipEntryBytesLimited,
   type PhotoParseResult,
-  type WordCommentRow,
   type WordPhotoRow,
 } from './wordXmlUtils';
 
@@ -61,15 +62,11 @@ async function resolveCellAvatar(
   if (!target) return '';
 
   const mediaPath = target.startsWith('word/') ? target : `word/${target}`;
-  const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const mediaFile =
-    zip.file(mediaPath) ??
-    zip.file(mediaPath.replace(/\//g, '\\')) ??
-    zip.file(new RegExp(`${escaped}$`, 'i'))[0];
+  const mediaFile = findZipEntryByPath(zip, mediaPath) ?? findZipEntryByPath(zip, target);
   if (!mediaFile) return '';
 
-  const base64 = await mediaFile.async('base64');
-  const rawUrl = `data:${inferImageMime(mediaPath)};base64,${base64}`;
+  const bytes = await readZipEntryBytesLimited(mediaFile, MAX_IMAGE_UNCOMPRESSED_BYTES, 'Ảnh trong file Word');
+  const rawUrl = `data:${inferImageMime(mediaPath)};base64,${bytesToBase64(bytes)}`;
   if (!compressImage) return rawUrl;
   try {
     return await compressImage(rawUrl);
@@ -86,16 +83,14 @@ export async function parseWordStudentPhotosWithMeta(
   compressImage?: (dataUrl: string) => Promise<string>,
 ): Promise<PhotoParseResult> {
   const { zip, xmlText } = await openDocxXml(file);
-  const relsFile =
-    zip.file('word/_rels/document.xml.rels') ??
-    zip.file('word\\_rels\\document.xml.rels') ??
-    zip.file(/word[\\/]_rels[\\/]document\.xml\.rels$/i)[0];
+  const relsFile = findZipEntryByPath(zip, 'word/_rels/document.xml.rels');
   if (!relsFile) {
     throw new Error('Không tìm thấy liên kết hình ảnh trong file Word.');
   }
 
-  const relsMap = parseRelsMap(await relsFile.async('text'));
-  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const relsBytes = await readZipEntryBytesLimited(relsFile, MAX_XML_UNCOMPRESSED_BYTES, 'File liên kết ảnh trong Word');
+  const relsMap = parseRelsMap(new TextDecoder('utf-8').decode(relsBytes));
+  const doc = parseXmlOrThrow(xmlText, 'File Word ảnh');
   const tables = getTables(doc);
   const rowsOut: WordPhotoRow[] = [];
   let hasFloatingImages = false;
@@ -135,112 +130,4 @@ export async function parseWordStudentPhotosWithMeta(
     throw new Error('Không tìm thấy bảng có cột "Ảnh" và "Tên" trong file Word.');
   }
   return { rows: rowsOut, hasFloatingImages };
-}
-
-/**
- * Reads an uploaded .docx file containing student photos (Ảnh | Tên or STT | Ảnh | Tên).
- */
-export async function parseWordStudentPhotosFile(file: File): Promise<WordPhotoRow[]> {
-  const { rows } = await parseWordStudentPhotosWithMeta(file);
-  return rows;
-}
-
-interface LookupMaps<T extends { studentName: string }> {
-  exact: Map<string, T>;
-  loose: Map<string, T>;
-  ambiguousLoose: Set<string>;
-}
-
-function buildLookup<T extends { studentName: string }>(rows: T[]): LookupMaps<T> {
-  const exact = new Map<string, T>();
-  const loose = new Map<string, T>();
-  const ambiguousLoose = new Set<string>();
-
-  for (const row of rows) {
-    const eKey = normalizeNameExact(row.studentName);
-    const lKey = normalizeStudentKey(row.studentName);
-    if (eKey && !exact.has(eKey)) exact.set(eKey, row);
-    if (!lKey) continue;
-    const existing = loose.get(lKey);
-    if (!existing) loose.set(lKey, row);
-    else if (normalizeNameExact(existing.studentName) !== eKey) ambiguousLoose.add(lKey);
-  }
-  return { exact, loose, ambiguousLoose };
-}
-
-function findPhotoMatch(
-  lookup: LookupMaps<WordPhotoRow>,
-  name: string,
-): { row?: WordPhotoRow; ambiguous: boolean } {
-  const eKey = normalizeNameExact(name);
-  const exactHit = lookup.exact.get(eKey);
-  if (exactHit) return { row: exactHit, ambiguous: false };
-
-  const lKey = normalizeStudentKey(name);
-  if (!lKey) return { ambiguous: false };
-  if (lookup.ambiguousLoose.has(lKey)) return { ambiguous: true };
-  return { row: lookup.loose.get(lKey), ambiguous: false };
-}
-
-/**
- * Builds the active student list using the evaluation Word file (`commentPool`) as the primary source.
- * Matches photos from `photoPool` case-insensitively and diacritic-insensitively.
- */
-export function buildMatchedStudentList(
-  commentPool: WordCommentRow[] | null,
-  photoPool: WordPhotoRow[],
-): MatchBuildResult {
-  if (commentPool === null) {
-    const withPhoto = photoPool.filter((p) => Boolean(p.avatar)).length;
-    return {
-      students: photoPool.map((p) => ({
-        studentName: p.studentName,
-        ...(p.avatar ? { avatar: p.avatar } : {}),
-      })),
-      matchedPhotoCount: withPhoto,
-      missingPhotoCount: photoPool.length - withPhoto,
-      unmatchedPhotoNames: [],
-      ambiguousCount: 0,
-    };
-  }
-
-  const lookup = buildLookup(photoPool);
-  const usedKeys = new Set<string>();
-  let matchedPhotoCount = 0;
-  let missingPhotoCount = 0;
-  let ambiguousCount = 0;
-
-  const students: StudentRow[] = commentPool.map((c) => {
-    const match = findPhotoMatch(lookup, c.studentName);
-    if (match.ambiguous) ambiguousCount++;
-    const avatar = match.row?.avatar || '';
-    if (match.row) {
-      usedKeys.add(normalizeNameExact(match.row.studentName));
-      usedKeys.add(normalizeStudentKey(match.row.studentName));
-    }
-    if (avatar) matchedPhotoCount++;
-    else missingPhotoCount++;
-
-    return {
-      studentName: c.studentName,
-      comment: c.comment,
-      ...(avatar ? { avatar } : {}),
-    };
-  });
-
-  const unmatchedPhotoNames = photoPool
-    .filter(
-      (p) =>
-        !usedKeys.has(normalizeNameExact(p.studentName)) &&
-        !usedKeys.has(normalizeStudentKey(p.studentName)),
-    )
-    .map((p) => p.studentName);
-
-  return {
-    students,
-    matchedPhotoCount,
-    missingPhotoCount,
-    unmatchedPhotoNames,
-    ambiguousCount,
-  };
 }

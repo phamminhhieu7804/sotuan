@@ -15,7 +15,9 @@ import {
   getRecentWeekKeys,
   getWeekKey,
   makeReviewDocId,
+  MAX_REVIEW_WEEKS,
   mergeWordCommentsIntoWeek,
+  shiftWeekKey,
   sortWeekRowsByLibrary,
 } from '../utils/weeklyReviews';
 import { normalizeStudentKey, parseWordFile } from '../utils/wordParser';
@@ -44,6 +46,7 @@ export function useWeeklyReviews({
 
   useEffect(() => {
     if (!firebaseEnabled) return;
+    const minWeekKey = shiftWeekKey(currentWeekKey, -(MAX_REVIEW_WEEKS - 1));
     const unsub = subscribeWeeklyReviews(
       (items) => {
         setWeeklyReviews(items);
@@ -52,11 +55,12 @@ export function useWeeklyReviews({
         setReviewError((prev) => (prev?.includes('weekly_reviews') ? null : prev));
       },
       (msg) => setReviewError(formatLibrarySyncError(new Error(msg))),
+      minWeekKey,
     );
     return () => {
       unsub?.();
     };
-  }, [firebaseEnabled]);
+  }, [firebaseEnabled, currentWeekKey]);
 
   useEffect(() => {
     const syncWeek = () => {
@@ -274,25 +278,10 @@ export function useWeeklyReviews({
   };
 
   return {
-    weeklyReviews,
-    reviewsLoaded,
-    weekRows,
-    currentWeekKey,
-    selectedWeekKey,
-    setSelectedWeekKey,
-    availableWeekKeys,
-    reviewStatus,
-    reviewError,
-    setReviewStatus,
-    setReviewError,
-    applyLocalReviewUpsert,
-    removeCurrentWeekReviewsForStudent,
-    handleAddReviewStudent,
-    handleAttachPhotoFromReview,
-    handleImportWordCommentsToWeek,
-    handleSaveReviewComment,
-    handleApproveReviewRow,
-    handleResetWeekComments,
-    handleFlagReviewRow,
+    weeklyReviews, reviewsLoaded, weekRows, currentWeekKey, selectedWeekKey,
+    setSelectedWeekKey, availableWeekKeys, reviewStatus, reviewError, setReviewStatus,
+    setReviewError, applyLocalReviewUpsert, removeCurrentWeekReviewsForStudent,
+    handleAddReviewStudent, handleAttachPhotoFromReview, handleImportWordCommentsToWeek,
+    handleSaveReviewComment, handleApproveReviewRow, handleResetWeekComments, handleFlagReviewRow,
   };
 }

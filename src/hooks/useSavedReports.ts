@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   PhotoMap,
   ReportFormData,
@@ -58,14 +58,42 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
     });
   });
 
+  const prunedIdsRef = useRef<Set<string>>(new Set());
+  const quotaWarnedRef = useRef(false);
+
+  const reportSyncError = useCallback(
+    (err: unknown, fallback: string) => {
+      setFirebaseSyncState('error');
+      setFirebaseError(err instanceof Error ? err.message : fallback);
+    },
+    [setFirebaseError, setFirebaseSyncState],
+  );
+  const persistSavedLocal = useCallback(
+    (items: SavedStudentReport[]) => {
+      if (!saveSavedReports(items) && !quotaWarnedRef.current) {
+        quotaWarnedRef.current = true;
+        showNotice('Bộ nhớ trình duyệt gần đầy; ảnh chỉ được lưu dự phòng trên Firebase.', 6000);
+      }
+    },
+    [showNotice],
+  );
+
   useEffect(() => {
     if (!bootFirebaseServices()) return;
 
     const unsubReports = subscribeSavedReports(
       (remoteItems) => {
-        const { kept } = pruneExpiredReports(remoteItems, getLocalDateKey(), MAX_SAVED_DAYS);
+        const { kept, expiredIds } = pruneExpiredReports(remoteItems, getLocalDateKey(), MAX_SAVED_DAYS);
         setSavedReports(kept);
-        saveSavedReports(kept);
+        persistSavedLocal(kept);
+        const toDelete = expiredIds.filter((id) => !prunedIdsRef.current.has(id));
+        if (toDelete.length > 0) {
+          toDelete.forEach((id) => prunedIdsRef.current.add(id));
+          void syncClearAllSavedReports(toDelete).catch((err) => {
+            toDelete.forEach((id) => prunedIdsRef.current.delete(id));
+            reportSyncError(err, 'Lỗi dọn phiếu cũ trên Firebase');
+          });
+        }
       },
       (state, message) => {
         setFirebaseSyncState(state);
@@ -82,7 +110,7 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
       unsubReports?.();
       unsubShared?.();
     };
-  }, [setFirebaseError, setFirebaseSyncState, setForm]);
+  }, [persistSavedLocal, reportSyncError, setFirebaseError, setFirebaseSyncState, setForm]);
 
   const availableDateKeys = getAvailableDateKeys(savedReports, todayKey);
   const visibleSavedReports = filterReportsByDate(savedReports, selectedDateKey);
@@ -126,24 +154,21 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
       const next = editingSavedId
         ? prev.map((item) => (item.id === editingSavedId ? { ...item, ...payload } : item))
         : [targetItem, ...prev];
-      saveSavedReports(next);
+      persistSavedLocal(next);
       return next;
     });
-    void syncUpsertSavedReport(targetItem).catch((err) => {
-      setFirebaseSyncState('error');
-      setFirebaseError(err instanceof Error ? err.message : 'Lỗi lưu Firebase');
-    });
+    void syncUpsertSavedReport(targetItem).catch((err) => reportSyncError(err, 'Lỗi lưu Firebase'));
   };
 
   const markReportsDone = (ids: string[]) => {
     const idSet = new Set(ids);
     setSavedReports((prev) => {
       const next = prev.map((entry) => (idSet.has(entry.id) ? { ...entry, done: true } : entry));
-      saveSavedReports(next);
+      persistSavedLocal(next);
       return next;
     });
     for (const id of ids) {
-      void syncToggleSavedReportDone(id, true).catch(() => {});
+      void syncToggleSavedReportDone(id, true).catch((err) => reportSyncError(err, 'Lỗi cập nhật trạng thái'));
     }
   };
 
@@ -169,11 +194,13 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
         toggledDone = !item.done;
         return { ...item, done: toggledDone };
       });
-      saveSavedReports(next);
+      persistSavedLocal(next);
       return next;
     });
     if (toggledDone !== null) {
-      void syncToggleSavedReportDone(id, toggledDone).catch(() => {});
+      void syncToggleSavedReportDone(id, toggledDone).catch((err) =>
+        reportSyncError(err, 'Lỗi cập nhật trạng thái gửi'),
+      );
     }
   };
 
@@ -201,10 +228,10 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
     }
     setSavedReports((prev) => {
       const next = prev.filter((item) => item.id !== id);
-      saveSavedReports(next);
+      persistSavedLocal(next);
       return next;
     });
-    void syncDeleteSavedReport(id).catch(() => {});
+    void syncDeleteSavedReport(id).catch((err) => reportSyncError(err, 'Lỗi xóa phiếu trên Firebase'));
   };
 
   const handleClearAllSaved = () => {
@@ -215,11 +242,13 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
     setEditingSavedId((prev) => (prev && deleteIds.has(prev) ? null : prev));
     setSavedReports((prev) => {
       const next = prev.filter((item) => !deleteIds.has(item.id));
-      saveSavedReports(next);
+      persistSavedLocal(next);
       return next;
     });
     clearStudentFields();
-    void syncClearAllSavedReports(Array.from(deleteIds)).catch(() => {});
+    void syncClearAllSavedReports(Array.from(deleteIds)).catch((err) =>
+      reportSyncError(err, 'Lỗi xóa danh sách phiếu trên Firebase'),
+    );
   };
 
   const generateFromApproved = (
@@ -245,11 +274,11 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
       const existingIds = new Set(prev.map((entry) => entry.id));
       const added = generated.filter((entry) => !existingIds.has(entry.id));
       const next = [...added, ...updated];
-      saveSavedReports(next);
+      persistSavedLocal(next);
       return next;
     });
     for (const item of generated) {
-      void syncUpsertSavedReport(item).catch(() => {});
+      void syncUpsertSavedReport(item).catch((err) => reportSyncError(err, 'Lỗi tạo phiếu trên Firebase'));
     }
     setTodayKey(currentToday);
     setSelectedDateKey(currentToday);
@@ -261,34 +290,11 @@ export function useSavedReports(showNotice: (msg: string, durationMs?: number) =
   };
 
   return {
-    form: shared.form,
-    photos: shared.photos,
-    saveStatus: shared.saveStatus,
-    firebaseSyncState: shared.firebaseSyncState,
-    firebaseError: shared.firebaseError,
-    handleChangeField: shared.handleChangeField,
-    clearStudentFields,
-    handleSelectPhoto: shared.handleSelectPhoto,
-    handleRemovePhoto: shared.handleRemovePhoto,
-    handleSaveShared: shared.handleSaveShared,
-    savedReports,
-    availableDateKeys,
-    visibleSavedReports,
-    dateCounts,
-    todayKey,
-    selectedDateKey,
-    setSelectedDateKey,
-    editingSavedId,
-    setEditingSavedId,
-    editingItem,
-    upsertSavedReport,
-    markReportsDone,
-    handleSaveToList,
-    handleToggleDone,
-    handleLoadSavedItem,
-    handleCancelEdit,
-    handleDeleteSavedItem,
-    handleClearAllSaved,
+    ...shared,
+    savedReports, availableDateKeys, visibleSavedReports, dateCounts, todayKey,
+    selectedDateKey, setSelectedDateKey, editingSavedId, setEditingSavedId, editingItem,
+    upsertSavedReport, markReportsDone, handleSaveToList, handleToggleDone,
+    handleLoadSavedItem, handleCancelEdit, handleDeleteSavedItem, handleClearAllSaved,
     generateFromApproved,
   };
 }

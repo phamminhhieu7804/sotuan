@@ -76,16 +76,19 @@ export function shouldReleaseLock(
   return true;
 }
 
+export type ClaimLockResult =
+  | { status: 'acquired'; lock: ReviewLock }
+  | { status: 'denied'; heldBy: ReviewLock };
+
 /**
- * Claims `editingLock` in a single Firestore round-trip (`setDoc` merge, no pre-read `batchGet`)
- * so other devices lock in ~1x RTT instead of 2x–3x RTT.
- * Simultaneous taps converge cleanly via Firestore's serialized write order (`onSnapshot`).
+ * Claims `editingLock` atomically inside a Firestore transaction so two teachers
+ * tapping the same row simultaneously cannot silently overwrite each other's lock.
  */
 export async function claimReviewLockFast(
   rowId: string,
   clientId: string,
   acquiredAt: number = Date.now(),
-): Promise<ReviewLock> {
+): Promise<ClaimLockResult> {
   const now = Date.now();
   const next: ReviewLock = {
     rowId,
@@ -94,14 +97,18 @@ export async function claimReviewLockFast(
     expiresAt: now + LOCK_TTL_MS,
   };
   const db = getFirebaseDb();
-  if (!db) return next;
+  if (!db) return { status: 'acquired', lock: next };
 
-  await setDoc(
-    doc(db, WEEKLY_REVIEWS_COLLECTION, rowId),
-    { editingLock: next },
-    { merge: true },
-  );
-  return next;
+  const rowRef = doc(db, WEEKLY_REVIEWS_COLLECTION, rowId);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(rowRef);
+    const current = snap.exists() ? (snap.data() as WeeklyReviewRow).editingLock : undefined;
+    if (current && isLockHeldByOther(current, clientId, now)) {
+      return { status: 'denied', heldBy: current };
+    }
+    tx.set(rowRef, { editingLock: next }, { merge: true });
+    return { status: 'acquired', lock: next };
+  });
 }
 
 /**

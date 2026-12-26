@@ -25,7 +25,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 }) => {
   return (
     <aside className="control-panel">
-      <section className="panel-section highlight-box">
+      <section className="panel-section">
         <h3>Thông tin bé</h3>
 
         <div className="field-group">
@@ -58,6 +58,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <input
               id="fromDate"
               type="text"
+              className="tabular-nums"
               placeholder="02/12/2026"
               value={form.fromDate}
               onChange={(e) => onChangeField('fromDate', e.target.value)}
@@ -68,6 +69,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <input
               id="toDate"
               type="text"
+              className="tabular-nums"
               placeholder="06/12/2026"
               value={form.toDate}
               onChange={(e) => onChangeField('toDate', e.target.value)}
@@ -80,40 +82,40 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
           <input
             id="teacher1"
             type="text"
-            placeholder=""
+            placeholder="Ví dụ: Cô Lan Anh"
             value={form.teacher1}
             onChange={(e) => onChangeField('teacher1', e.target.value)}
           />
         </div>
 
-        <div className="fields-row">
-          <div className="field-group">
-            <label htmlFor="teacher2">Giáo viên 2</label>
-            <input
-              id="teacher2"
-              type="text"
-              placeholder=""
-              value={form.teacher2}
-              onChange={(e) => onChangeField('teacher2', e.target.value)}
-            />
-          </div>
-          <div className="field-group">
-            <label htmlFor="teacher3">Giáo viên 3</label>
-            <input
-              id="teacher3"
-              type="text"
-              placeholder=""
-              value={form.teacher3}
-              onChange={(e) => onChangeField('teacher3', e.target.value)}
-            />
-          </div>
+        <div className="field-group">
+          <label htmlFor="teacher2">Giáo viên 2</label>
+          <input
+            id="teacher2"
+            type="text"
+            placeholder="Ví dụ: Cô Thu Thảo"
+            value={form.teacher2}
+            onChange={(e) => onChangeField('teacher2', e.target.value)}
+          />
         </div>
 
         <div className="field-group">
-          <label htmlFor="zaloPhone">Số điện thoại người gửi Zalo</label>
+          <label htmlFor="teacher3">Giáo viên 3</label>
+          <input
+            id="teacher3"
+            type="text"
+            placeholder="Ví dụ: Cô Ngọc Mai"
+            value={form.teacher3}
+            onChange={(e) => onChangeField('teacher3', e.target.value)}
+          />
+        </div>
+
+        <div className="field-group">
+          <label htmlFor="zaloPhone">SĐT người gửi Zalo</label>
           <input
             id="zaloPhone"
             type="tel"
+            className="tabular-nums"
             placeholder="Ví dụ: 0901234567"
             value={form.zaloPhone}
             onChange={(e) => onChangeField('zaloPhone', e.target.value)}
@@ -121,9 +123,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         </div>
 
         <button type="button" className="btn-save-shared" onClick={onSaveShared}>
-          {saveStatus === 'saved' ? <Check size={16} /> : <Save size={16} />}
+          {saveStatus === 'saved' ? <Check size={15} /> : <Save size={15} />}
           {saveStatus === 'saved'
-            ? 'Đã lưu thông tin dùng chung!'
+            ? 'Đã lưu thông tin chung!'
             : 'Lưu thông tin dùng chung'}
         </button>
         {saveStatus === 'error' && (

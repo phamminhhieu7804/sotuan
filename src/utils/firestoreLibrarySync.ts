@@ -5,6 +5,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  runTransaction,
   setDoc,
   where,
   writeBatch,
@@ -16,6 +17,7 @@ import { sortStudentPhotos } from './studentLibrary';
 
 const STUDENT_PHOTOS_COLLECTION = 'student_photos';
 const WEEKLY_REVIEWS_COLLECTION = 'weekly_reviews';
+const WEEK_SEED_META_COLLECTION = 'week_seed_meta';
 
 /**
  * Formats Firestore sync errors into user-friendly Vietnamese messages.
@@ -110,12 +112,17 @@ export async function syncDeleteStudentWithReviews(
 export function subscribeWeeklyReviews(
   onData: (items: WeeklyReviewRow[]) => void,
   onError?: (message: string) => void,
+  minWeekKey?: string,
 ): Unsubscribe | null {
   const db = getFirebaseDb();
   if (!db) return null;
 
+  const source = minWeekKey
+    ? query(collection(db, WEEKLY_REVIEWS_COLLECTION), where('weekKey', '>=', minWeekKey))
+    : collection(db, WEEKLY_REVIEWS_COLLECTION);
+
   return onSnapshot(
-    collection(db, WEEKLY_REVIEWS_COLLECTION),
+    source,
     (snap) => {
       const items = snap.docs.map((d) => d.data() as WeeklyReviewRow);
       onData(items);
@@ -155,8 +162,8 @@ export async function syncDeleteWeeklyReview(id: string): Promise<void> {
 }
 
 /**
- * Seeds rows for `weekKey` only when Firestore has no existing docs for that week,
- * preventing concurrent clients from overwriting newly typed comments.
+ * Seeds rows for `weekKey` atomically using a marker document inside a Firestore
+ * transaction so concurrent clients opening a new week never overwrite typed comments.
  */
 export async function syncSeedWeekRowsIfEmpty(
   weekKey: string,
@@ -170,10 +177,22 @@ export async function syncSeedWeekRowsIfEmpty(
   );
   if (!existing.empty) return false;
 
-  for (let i = 0; i < rows.length; i += 300) {
+  const markerRef = doc(db, WEEK_SEED_META_COLLECTION, weekKey);
+  const seededInTx = await runTransaction(db, async (tx) => {
+    const markerSnap = await tx.get(markerRef);
+    if (markerSnap.exists()) return false;
+    tx.set(markerRef, { weekKey, seededAt: new Date().toISOString(), count: rows.length });
+    for (const row of rows.slice(0, 450)) {
+      tx.set(doc(db, WEEKLY_REVIEWS_COLLECTION, row.id), stripUndefined(row));
+    }
+    return true;
+  });
+  if (!seededInTx) return false;
+
+  for (let i = 450; i < rows.length; i += 300) {
     const batch = writeBatch(db);
     for (const row of rows.slice(i, i + 300)) {
-      batch.set(doc(db, WEEKLY_REVIEWS_COLLECTION, row.id), stripUndefined(row), { merge: true });
+      batch.set(doc(db, WEEKLY_REVIEWS_COLLECTION, row.id), stripUndefined(row));
     }
     await batch.commit();
   }

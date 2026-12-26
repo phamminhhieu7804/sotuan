@@ -10,15 +10,47 @@ import { computeDynamicCardHeight, layoutDynamicCommentBlocks } from './textWrap
 
 const EXPORT_SCALE = 2;
 const FONT_FAMILY = "'Nunito', 'Quicksand', sans-serif";
+const bgImageCache = new Map<string, Promise<HTMLImageElement>>();
+let probeCtxCache: CanvasRenderingContext2D | null | undefined;
+
+function getProbeCtx(): CanvasRenderingContext2D | null {
+  if (probeCtxCache === undefined) {
+    probeCtxCache = document.createElement('canvas').getContext('2d');
+  }
+  return probeCtxCache;
+}
+
+export function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      if (img.width <= 0 || img.height <= 0) {
+        reject(new Error(`Ảnh rỗng hoặc lỗi kích thước: ${src}`));
+        return;
+      }
+      resolve(img);
+    };
     img.onerror = () => reject(new Error(`Không thể tải ảnh: ${src}`));
     img.src = src;
   });
+}
+
+function loadCachedBackground(url: string): Promise<HTMLImageElement> {
+  let promise = bgImageCache.get(url);
+  if (!promise) {
+    promise = loadHtmlImage(url).catch((err) => {
+      bgImageCache.delete(url);
+      throw err;
+    });
+    bgImageCache.set(url, promise);
+  }
+  return promise;
 }
 
 function drawRoundedCoverImage(
@@ -70,8 +102,7 @@ export async function renderReportCanvas(
   }
 
   const layout = TEMPLATE_LAYOUT;
-  const probeCanvas = document.createElement('canvas');
-  const probeCtx = probeCanvas.getContext('2d');
+  const probeCtx = getProbeCtx();
   const box = layout.commentBox;
   const commentLayout = layoutDynamicCommentBlocks(
     form.comment ?? '',
@@ -99,7 +130,7 @@ export async function renderReportCanvas(
   if (!ctx) throw new Error('Trình duyệt không hỗ trợ xuất ảnh Canvas.');
   ctx.scale(EXPORT_SCALE, EXPORT_SCALE);
 
-  const bgImg = await loadHtmlImage(layout.templateUrl);
+  const bgImg = await loadCachedBackground(layout.templateUrl);
   if (cardHeight === layout.height) {
     ctx.drawImage(bgImg, 0, 0, layout.width, layout.height);
   } else {
@@ -131,8 +162,12 @@ export async function renderReportCanvas(
   }
 
   if (photos.avatar) {
-    const photoImg = await loadHtmlImage(photos.avatar);
-    drawRoundedCoverImage(ctx, photoImg, layout.avatarSlot);
+    try {
+      const photoImg = await loadHtmlImage(photos.avatar);
+      drawRoundedCoverImage(ctx, photoImg, layout.avatarSlot);
+    } catch (err) {
+      console.warn('Bỏ qua ảnh đại diện lỗi khi xuất phiếu:', err);
+    }
   }
 
   const texts = buildReportTexts(form);

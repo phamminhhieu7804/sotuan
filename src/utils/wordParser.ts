@@ -6,17 +6,13 @@ import {
   HEADER_NAME_TOKENS,
   normalizeHeader,
   openDocxXml,
+  parseXmlOrThrow,
   type WordCommentRow,
 } from './wordXmlUtils';
 
-export {
-  buildMatchedStudentList,
-  parseWordStudentPhotosFile,
-  parseWordStudentPhotosWithMeta,
-} from './wordPhotoParser';
+export { parseWordStudentPhotosWithMeta } from './wordPhotoParser';
 export {
   normalizeStudentKey,
-  type MatchBuildResult,
   type PhotoParseResult,
   type WordCommentRow,
   type WordPhotoRow,
@@ -152,7 +148,7 @@ function detectCommentHeader(
  * Works with or without header rows, supporting 2-column (Tên | Nhận xét) and STT+Tên+Nhận xét tables.
  */
 export function parseWordCommentsFromXml(xmlText: string): WordCommentRow[] {
-  const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+  const doc = parseXmlOrThrow(xmlText, 'File Word nhận xét');
   const tables = getTables(doc);
   const results: WordCommentRow[] = [];
   let lastCols: Omit<CommentHeaderInfo, 'startRow'> | null = null;

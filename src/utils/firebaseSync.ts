@@ -142,5 +142,5 @@ export async function syncClearAllSavedReports(ids: string[]): Promise<void> {
 export async function syncSaveSharedInfo(data: SharedTemplateData): Promise<void> {
   const db = getFirebaseDb();
   if (!db) return;
-  await setDoc(doc(db, APP_STATE_COLLECTION, SHARED_INFO_DOC), data);
+  await setDoc(doc(db, APP_STATE_COLLECTION, SHARED_INFO_DOC), data, { merge: true });
 }

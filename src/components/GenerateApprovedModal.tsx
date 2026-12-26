@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Send, UserRound, X } from 'lucide-react';
 import type { StudentPhotoItem, WeeklyReviewRow } from '../types/report';
 import { toVietnameseTitleCase } from '../utils/textWrap';
@@ -17,6 +17,14 @@ export const GenerateApprovedModal: React.FC<GenerateApprovedModalProps> = ({
   onConfirm,
 }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>(() => rows.map((r) => r.id));
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const validIds = useMemo(() => {
     const idSet = new Set(rows.map((r) => r.id));
@@ -44,10 +52,13 @@ export const GenerateApprovedModal: React.FC<GenerateApprovedModalProps> = ({
       onClick={onClose}
     >
       <div className="welcome-modal-card" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grab-handle" aria-hidden="true" />
         <div className="welcome-modal-header">
           <div className="welcome-title-wrap">
-            <Check size={18} />
-            <h2 id="generateApprovedTitle">Danh sách đã duyệt ({rows.length})</h2>
+            <span className="modal-icon-tile" aria-hidden="true">
+              <Check size={16} />
+            </span>
+            <h2 id="generateApprovedTitle" className="tabular-nums">Danh sách đã duyệt ({rows.length})</h2>
           </div>
           <button
             type="button"

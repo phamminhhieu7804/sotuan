@@ -12,8 +12,11 @@ import { useSavedReports } from './hooks/useSavedReports';
 import { readFirebaseConfigFromEnv } from './lib/firebase';
 import type { AppTab } from './types/report';
 
+type ReportsSubTab = 'form' | 'preview' | 'saved';
+
 export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('reviews');
+  const [reportsSubTab, setReportsSubTab] = useState<ReportsSubTab>('preview');
   const [firebaseEnabled] = useState<boolean>(() => readFirebaseConfigFromEnv() !== null);
   const [shareMessage, setShareMessage] = useState<string | null>(null);
 
@@ -39,12 +42,14 @@ export function App() {
     const idSet = new Set(selectedRowIds);
     const chosenRows = lib.weekRows.filter((row) => idSet.has(row.id));
     if (reports.generateFromApproved(chosenRows, lib.studentPhotos, lib.selectedWeekKey) > 0) {
+      setReportsSubTab('saved');
       setActiveTab('reports');
     }
   };
 
   const needsFixCount = lib.weekRows.filter((row) => row.status === 'needs_fix').length;
   const savedTodayCount = reports.dateCounts[reports.todayKey] ?? 0;
+  const hasSaved = reports.savedReports.length > 0;
 
   return (
     <div className="app-shell">
@@ -96,7 +101,42 @@ export function App() {
       )}
 
       {activeTab === 'reports' && (
-        <div className={`app-layout ${reports.savedReports.length > 0 ? 'with-saved-panel' : ''}`}>
+        <div
+          className={`app-layout ${hasSaved ? 'with-saved-panel' : ''}`}
+          data-mobile-view={reportsSubTab}
+        >
+          <div className="reports-mobile-subnav" role="tablist" aria-label="Chế độ xem tạo phiếu">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={reportsSubTab === 'form'}
+              className={`subnav-pill ${reportsSubTab === 'form' ? 'active' : ''}`}
+              onClick={() => setReportsSubTab('form')}
+            >
+              Soạn
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={reportsSubTab === 'preview'}
+              className={`subnav-pill ${reportsSubTab === 'preview' ? 'active' : ''}`}
+              onClick={() => setReportsSubTab('preview')}
+            >
+              Xem phiếu
+            </button>
+            {hasSaved && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={reportsSubTab === 'saved'}
+                className={`subnav-pill tabular-nums ${reportsSubTab === 'saved' ? 'active' : ''}`}
+                onClick={() => setReportsSubTab('saved')}
+              >
+                Đã lưu ({reports.visibleSavedReports.length})
+              </button>
+            )}
+          </div>
+
           <ControlPanel
             form={reports.form}
             photos={reports.photos}
@@ -117,7 +157,7 @@ export function App() {
             onShare={sharing.handleShare}
             onSaveToList={reports.handleSaveToList}
           />
-          {reports.savedReports.length > 0 && (
+          {hasSaved && (
             <aside className="saved-panel">
               <SavedListPanel
                 items={reports.visibleSavedReports}
@@ -130,11 +170,15 @@ export function App() {
                 isExporting={sharing.isExporting}
                 onChangeDate={reports.setSelectedDateKey}
                 onToggleDone={reports.handleToggleDone}
-                onLoadItem={reports.handleLoadSavedItem}
+                onLoadItem={(item) => {
+                  reports.handleLoadSavedItem(item);
+                  setReportsSubTab('preview');
+                }}
                 onDeleteItem={reports.handleDeleteSavedItem}
                 onShareItem={sharing.handleShareSavedItem}
                 onBulkShare={sharing.handleBulkShare}
                 onClearAll={reports.handleClearAllSaved}
+                onNotice={showShareNotice}
               />
             </aside>
           )}

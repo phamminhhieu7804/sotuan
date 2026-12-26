@@ -21,6 +21,7 @@ export function useLiveCommentSync(firebaseEnabled: boolean) {
   const timersRef = useRef<Map<string, number>>(new Map());
   const lastSentAtRef = useRef<Map<string, number>>(new Map());
   const pendingTextRef = useRef<Map<string, string>>(new Map());
+  const latestLockRef = useRef<Map<string, ReviewLock | undefined>>(new Map());
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;
@@ -55,26 +56,30 @@ export function useLiveCommentSync(firebaseEnabled: boolean) {
       timersRef.current.delete(rowId);
     }
     pendingTextRef.current.delete(rowId);
+    latestLockRef.current.delete(rowId);
   }, []);
 
-  // Flush any queued draft on unmount so the last typed characters are not lost.
+  // Flush any queued draft on unmount so the last typed characters keep their lock attached.
   useEffect(() => {
     const timers = timersRef.current;
     const pending = pendingTextRef.current;
+    const locks = latestLockRef.current;
     return () => {
       for (const timer of timers.values()) window.clearTimeout(timer);
       timers.clear();
       if (firebaseEnabled) {
         for (const [rowId, text] of pending.entries()) {
-          void syncLiveCommentFast(rowId, text).catch(() => {});
+          void syncLiveCommentFast(rowId, text, locks.get(rowId)).catch(() => {});
         }
       }
       pending.clear();
+      locks.clear();
     };
   }, [firebaseEnabled]);
 
   const pushLiveDraft = useCallback(
     (rowId: string, text: string, activeLock?: ReviewLock) => {
+      latestLockRef.current.set(rowId, activeLock);
       channelRef.current?.postMessage({ type: 'draft', rowId, senderId: clientId, text });
       if (!firebaseEnabled) return;
 
@@ -93,10 +98,11 @@ export function useLiveCommentSync(firebaseEnabled: boolean) {
       const timer = window.setTimeout(() => {
         timersRef.current.delete(rowId);
         const queued = pendingTextRef.current.get(rowId);
+        const freshLock = latestLockRef.current.get(rowId);
         pendingTextRef.current.delete(rowId);
         if (queued !== undefined) {
           lastSentAtRef.current.set(rowId, Date.now());
-          void syncLiveCommentFast(rowId, queued, activeLock).catch(() => {});
+          void syncLiveCommentFast(rowId, queued, freshLock).catch(() => {});
         }
       }, waitMs);
       timersRef.current.set(rowId, timer);

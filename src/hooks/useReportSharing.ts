@@ -34,9 +34,11 @@ export function useReportSharing({
   const executeShare = async (
     targetForm: ReportFormData,
     targetPhotos: PhotoMap,
+    targetUrl: string = ZALO_WEB_INBOX_URL,
   ): Promise<'shared' | 'copied' | 'downloaded' | 'cancelled'> => {
     const targetPhone = normalizeZaloPhone(form.zaloPhone || targetForm.zaloPhone || '');
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const isDirectPhone = targetUrl.includes('zalo.me/') && !targetUrl.startsWith(ZALO_WEB_INBOX_URL);
     const chatHint = targetPhone ? `cuộc trò chuyện ${targetPhone}` : 'khung chat';
 
     setIsExporting(true);
@@ -49,23 +51,27 @@ export function useReportSharing({
         }
         if (result === 'cancelled') return 'cancelled';
         if (result === 'copied') {
-          window.open(ZALO_WEB_INBOX_URL, '_blank', 'noopener,noreferrer');
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
           showNotice(
-            `Đã chuyển sang Zalo Tin nhắn và sao chép ảnh phiếu — mở ${chatHint} rồi dán ảnh để gửi!`,
+            isDirectPhone
+              ? `Đã mở Zalo ${targetPhone} và sao chép ảnh phiếu — dán ảnh để gửi!`
+              : `Đã chuyển sang Zalo Tin nhắn và sao chép ảnh phiếu — mở ${chatHint} rồi dán ảnh để gửi!`,
             6500,
           );
           return 'copied';
         }
       }
 
-      // Open Zalo Web inbox synchronously before awaiting clipboard/canvas work so popup isn't blocked.
-      window.open(ZALO_WEB_INBOX_URL, '_blank', 'noopener,noreferrer');
+      // Open Zalo synchronously before awaiting clipboard/canvas work so popup isn't blocked.
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
       const copied = await copyReportImageToClipboard(targetForm, targetPhotos);
       if (!copied) await downloadReportPng(targetForm, targetPhotos);
       showNotice(
         copied
-          ? `Đã chuyển sang Zalo Tin nhắn và sao chép ảnh phiếu — mở ${chatHint} rồi bấm Ctrl+V để gửi!`
-          : `Đã chuyển sang Zalo Tin nhắn và tải ảnh phiếu về máy — kéo ảnh vào ${chatHint} để gửi!`,
+          ? isDirectPhone
+            ? `Đã mở Zalo ${targetPhone} và sao chép ảnh phiếu — bấm Ctrl+V để gửi!`
+            : `Đã chuyển sang Zalo Tin nhắn và sao chép ảnh phiếu — mở ${chatHint} rồi bấm Ctrl+V để gửi!`
+          : `Đã mở Zalo và tải ảnh phiếu về máy — kéo ảnh vào ${chatHint} để gửi!`,
         6500,
       );
       return copied ? 'copied' : 'downloaded';
@@ -86,8 +92,8 @@ export function useReportSharing({
     if (!wasEditing) clearStudentFields();
   };
 
-  const handleShareSavedItem = async (item: SavedStudentReport) => {
-    const result = await executeShare(item.form, item.photos);
+  const handleShareSavedItem = async (item: SavedStudentReport, targetUrl?: string) => {
+    const result = await executeShare(item.form, item.photos, targetUrl);
     if (result !== 'shared') return;
     markReportsDone([item.id]);
   };

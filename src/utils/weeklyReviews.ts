@@ -4,9 +4,8 @@ import type {
   StudentPhotoItem,
   WeeklyReviewRow,
 } from '../types/report';
-import { getLocalDateKey } from './savedDateFilter';
+import { formatDateVi, getLocalDateKey, getVietnamDateParts, parseDateKeyLocal } from './weekDates';
 import { toVietnameseTitleCase } from './textWrap';
-import { formatDateVi } from './weekDates';
 import { normalizeStudentKey, type WordCommentRow } from './wordParser';
 import { normalizeZaloPhone } from './zalo';
 
@@ -16,19 +15,13 @@ function isValidDateKey(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
-function parseDateKeyLocal(dateKey: string): Date {
-  if (!isValidDateKey(dateKey)) return new Date();
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
-
 /**
- * Returns the Monday `YYYY-MM-DD` key for the school week containing `reference`.
+ * Returns the Monday `YYYY-MM-DD` key for the school week containing `reference` in Vietnam time.
  */
 export function getWeekKey(reference: Date = new Date()): string {
-  const day = reference.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  const monday = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate() + diffToMonday);
+  const { year, month, day, weekday } = getVietnamDateParts(reference);
+  const diffToMonday = weekday === 0 ? -6 : 1 - weekday;
+  const monday = new Date(Date.UTC(year, month - 1, day + diffToMonday, 12, 0, 0));
   return getLocalDateKey(monday);
 }
 
@@ -37,7 +30,7 @@ export function getWeekKey(reference: Date = new Date()): string {
  */
 export function shiftWeekKey(weekKey: string, deltaWeeks: number): string {
   const monday = parseDateKeyLocal(weekKey);
-  monday.setDate(monday.getDate() + deltaWeeks * 7);
+  monday.setUTCDate(monday.getUTCDate() + deltaWeeks * 7);
   return getLocalDateKey(monday);
 }
 
@@ -50,8 +43,7 @@ export function getWeekDateRangeFromKey(weekKey: string): {
   shortLabel: string;
 } {
   const monday = parseDateKeyLocal(weekKey);
-  const friday = new Date(monday);
-  friday.setDate(monday.getDate() + 4);
+  const friday = new Date(monday.getTime() + 4 * 24 * 60 * 60 * 1000);
   const fromDate = formatDateVi(monday);
   const toDate = formatDateVi(friday);
   return {
@@ -180,12 +172,13 @@ export function sortWeekRowsByLibrary(
   rows: WeeklyReviewRow[],
   library: StudentPhotoItem[],
 ): WeeklyReviewRow[] {
+  const orderById = new Map(library.map((item, idx) => [item.id, idx]));
   return [...rows].sort((a, b) => {
-    const idxA = library.findIndex((p) => p.id === a.studentId);
-    const idxB = library.findIndex((p) => p.id === b.studentId);
-    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-    if (idxA !== -1) return -1;
-    if (idxB !== -1) return 1;
+    const idxA = orderById.get(a.studentId);
+    const idxB = orderById.get(b.studentId);
+    if (idxA !== undefined && idxB !== undefined) return idxA - idxB;
+    if (idxA !== undefined) return -1;
+    if (idxB !== undefined) return 1;
     return a.studentName.localeCompare(b.studentName, 'vi');
   });
 }

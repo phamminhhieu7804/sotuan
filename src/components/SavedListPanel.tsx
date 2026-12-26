@@ -1,9 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Calendar,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Download,
   ExternalLink,
   Pencil,
@@ -15,9 +12,7 @@ import { downloadReportPng } from '../utils/canvasExport';
 import {
   formatDateKeyDisplay,
   formatDateKeyShort,
-  isWithinRetentionDays,
   MAX_SAVED_DAYS,
-  shiftDateKey,
 } from '../utils/savedDateFilter';
 import { toVietnameseTitleCase } from '../utils/textWrap';
 import { buildZaloUrl, normalizeZaloPhone } from '../utils/zalo';
@@ -35,9 +30,10 @@ interface SavedListPanelProps {
   onToggleDone: (id: string) => void;
   onLoadItem: (item: SavedStudentReport) => void;
   onDeleteItem: (id: string) => void;
-  onShareItem: (item: SavedStudentReport) => void;
+  onShareItem: (item: SavedStudentReport, targetUrl?: string) => void;
   onBulkShare: (items: SavedStudentReport[]) => Promise<void>;
   onClearAll: () => void;
+  onNotice?: (msg: string, durationMs?: number) => void;
 }
 
 export const SavedListPanel: React.FC<SavedListPanelProps> = ({
@@ -56,6 +52,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   onShareItem,
   onBulkShare,
   onClearAll,
+  onNotice,
 }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -68,10 +65,6 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   const allSelected = items.length > 0 && validSelectedIds.length === items.length;
   const displaySenderPhone = normalizeZaloPhone(senderZaloPhone);
   const senderZaloUrl = buildZaloUrl(senderZaloPhone);
-  const prevDateKey = shiftDateKey(selectedDateKey, -1);
-  const nextDateKey = shiftDateKey(selectedDateKey, 1);
-  const canGoPrev = isWithinRetentionDays(prevDateKey, todayKey, MAX_SAVED_DAYS);
-  const canGoNext = selectedDateKey < todayKey;
   const selectedLabel = formatDateKeyDisplay(selectedDateKey);
 
   const toggleSelectId = (id: string) => {
@@ -99,81 +92,36 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
   return (
     <section className="saved-section">
       <div className="saved-panel-header">
-        <h2>Danh sách đã lưu ({items.length})</h2>
-        <div className="saved-header-right">
-          <span className="done-counter">
-            Đã gửi: {doneCount}/{items.length}
-          </span>
-          {items.length > 0 && (
-            <button
-              type="button"
-              className="btn-clear-all"
-              onClick={onClearAll}
-              title={`Xóa tất cả phiếu trong ngày ${selectedLabel}`}
-            >
-              <Trash2 size={12} />
-              Xóa hết
-            </button>
-          )}
-        </div>
+        <h2 className="tabular-nums">Đã lưu ({items.length})</h2>
+        <span className="done-counter tabular-nums">
+          Đã gửi {doneCount}/{items.length}
+        </span>
       </div>
 
-      <div className="saved-date-box">
-        <div className="saved-date-nav">
-          <button
-            type="button"
-            className="btn-icon-sm"
-            disabled={!canGoPrev}
-            onClick={() => handlePickDate(prevDateKey)}
-            title="Ngày trước"
-          >
-            <ChevronLeft size={14} />
-          </button>
-          <div className="saved-date-select-wrap">
-            <Calendar size={13} />
-            <select
-              className="saved-date-select"
-              value={selectedDateKey}
-              onChange={(e) => handlePickDate(e.target.value)}
-              title="Chọn ngày gửi"
-            >
-              {!availableDateKeys.includes(selectedDateKey) && (
-                <option value={selectedDateKey}>{selectedLabel} (0)</option>
-              )}
-              {availableDateKeys.map((key) => (
-                <option key={key} value={key}>
-                  {key === todayKey
-                    ? `Hôm nay (${formatDateKeyShort(key)})`
-                    : formatDateKeyDisplay(key)}{' '}
-                  · {dateCounts[key] ?? 0}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            className="btn-icon-sm"
-            disabled={!canGoNext}
-            onClick={() => handlePickDate(nextDateKey)}
-            title="Ngày sau"
-          >
-            <ChevronRight size={14} />
-          </button>
-        </div>
-
+      <div className="saved-date-bar">
         <div className="saved-date-chips">
           {availableDateKeys.map((key) => (
             <button
               key={key}
               type="button"
-              className={`date-chip ${selectedDateKey === key ? 'active' : ''}`}
+              className={`date-chip tabular-nums ${selectedDateKey === key ? 'active' : ''}`}
               onClick={() => handlePickDate(key)}
             >
               {key === todayKey ? 'Hôm nay' : formatDateKeyShort(key)} ({dateCounts[key] ?? 0})
             </button>
           ))}
         </div>
-        <span className="saved-retention-note">Lưu tối đa {MAX_SAVED_DAYS} ngày gần nhất</span>
+        {items.length > 0 && (
+          <button
+            type="button"
+            className="btn-clear-all"
+            onClick={onClearAll}
+            title={`Xóa tất cả phiếu trong ngày ${selectedLabel}`}
+          >
+            <Trash2 size={12} />
+            Xóa hết
+          </button>
+        )}
       </div>
 
       {items.length === 0 ? (
@@ -184,7 +132,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
       ) : (
         <>
           <div className="bulk-action-bar">
-            <label className="bulk-select-all">
+            <label className="bulk-select-all tabular-nums">
               <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} />
               <span>
                 Chọn tất cả ({validSelectedIds.length}/{items.length})
@@ -192,12 +140,12 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
             </label>
             <button
               type="button"
-              className="btn-bulk-send"
+              className="btn-bulk-send tabular-nums"
               disabled={validSelectedIds.length === 0 || isExporting}
               onClick={() => void handleSendSelected()}
             >
-              <Send size={13} />
-              Gửi đã chọn ({validSelectedIds.length})
+              <Send size={12} />
+              Gửi ({validSelectedIds.length})
             </button>
           </div>
 
@@ -211,37 +159,58 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                   key={item.id}
                   className={`saved-card ${item.done ? 'is-done' : ''} ${isEditing ? 'is-editing' : ''} ${isSelected ? 'is-selected' : ''}`}
                 >
-                  <div className="saved-card-top">
-                    <div className="saved-card-title-row">
-                      <label className="done-check-label" title="Chọn để gửi hàng loạt">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelectId(item.id)}
-                        />
-                        <span className="saved-student-name">
-                          {item.studentName
-                            ? toVietnameseTitleCase(item.studentName)
-                            : '(Chưa nhập tên bé)'}
-                        </span>
-                      </label>
-                      <button
-                        type="button"
-                        className={`done-toggle-pill ${item.done ? 'done' : ''}`}
-                        onClick={() => onToggleDone(item.id)}
-                        title={item.done ? 'Đánh dấu chưa gửi' : 'Đánh dấu đã gửi'}
-                      >
-                        {item.done && <Check size={11} />}
-                        {item.done ? 'Đã gửi' : 'Chưa gửi'}
-                      </button>
+                  <div className="saved-card-title-row">
+                    <label className="done-check-label" title="Chọn để gửi hàng loạt">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectId(item.id)}
+                      />
+                      <span className="saved-student-name">
+                        {item.studentName
+                          ? toVietnameseTitleCase(item.studentName)
+                          : '(Chưa nhập tên bé)'}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      className={`done-toggle-pill ${item.done ? 'done' : ''}`}
+                      onClick={() => onToggleDone(item.id)}
+                      title={item.done ? 'Đánh dấu chưa gửi' : 'Đánh dấu đã gửi'}
+                    >
+                      {item.done && <Check size={11} />}
+                      {item.done ? 'Đã gửi' : 'Chưa gửi'}
+                    </button>
+                  </div>
+
+                  <div className="saved-card-bottom">
+                    <div className="saved-meta">
+                      {senderZaloUrl ? (
+                        <button
+                          type="button"
+                          className="zalo-link zalo-action-btn tabular-nums"
+                          onClick={() => onShareItem(item, senderZaloUrl)}
+                          title={`Mở Zalo ${displaySenderPhone} và sao chép ảnh phiếu để gửi`}
+                        >
+                          <span>Zalo: {displaySenderPhone}</span>
+                          <ExternalLink size={11} />
+                        </button>
+                      ) : (
+                        <span className="saved-no-phone">Chưa nhập SĐT Zalo</span>
+                      )}
                     </div>
 
                     <div className="saved-card-actions">
                       <button
                         type="button"
                         className="action-chip-btn"
-                        onClick={() => void downloadReportPng(item.form, item.photos)}
+                        onClick={() => {
+                          void downloadReportPng(item.form, item.photos).catch(() => {
+                            onNotice?.('Không thể tải ảnh phiếu. Vui lòng thử lại.', 4500);
+                          });
+                        }}
                         title="Tải ảnh phiếu này (PNG) để gửi thủ công"
+                        aria-label={`Tải ảnh phiếu ${item.studentName}`}
                       >
                         <Download size={14} />
                       </button>
@@ -250,6 +219,7 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                         className="action-chip-btn"
                         onClick={() => onLoadItem(item)}
                         title="Mở lại phiếu này để sửa"
+                        aria-label={`Sửa phiếu ${item.studentName}`}
                       >
                         <Pencil size={14} />
                       </button>
@@ -258,28 +228,11 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
                         className="action-chip-btn danger"
                         onClick={() => onDeleteItem(item.id)}
                         title="Xóa khỏi danh sách"
+                        aria-label={`Xóa phiếu ${item.studentName}`}
                       >
                         <Trash2 size={14} />
                       </button>
                     </div>
-                  </div>
-
-                  <div className="saved-meta">
-                    {senderZaloUrl ? (
-                      <button
-                        type="button"
-                        className="zalo-link zalo-action-btn"
-                        onClick={() => onShareItem(item)}
-                        title="Mở chat Zalo và sao chép ảnh phiếu để gửi"
-                      >
-                        <span>Zalo: {displaySenderPhone}</span>
-                        <ExternalLink size={12} />
-                      </button>
-                    ) : (
-                      <span className="saved-no-phone">
-                        Chưa nhập SĐT người gửi Zalo (ở mục Thông tin dùng chung)
-                      </span>
-                    )}
                   </div>
                 </div>
               );
@@ -287,6 +240,10 @@ export const SavedListPanel: React.FC<SavedListPanelProps> = ({
           </div>
         </>
       )}
+
+      <span className="saved-retention-note tabular-nums">
+        Lưu tối đa {MAX_SAVED_DAYS} ngày gần nhất
+      </span>
     </section>
   );
 };

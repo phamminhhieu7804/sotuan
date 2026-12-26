@@ -1,48 +1,63 @@
 .status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 650;
   white-space: nowrap;
 }
 
 .status-pill.pending {
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--apple-muted);
+  color: var(--apple-secondary);
 }
 
 .status-pill.needs_fix {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--apple-red-soft);
+  color: var(--apple-red-ink);
 }
 
 .status-pill.approved {
-  background: #d1fae5;
-  color: #047857;
+  background: var(--apple-green-soft);
+  color: var(--apple-green-ink);
 }
 
 .btn-approve-touch {
-  background: #10b981;
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--apple-accent);
   color: #fff;
+  font-size: 12px;
+}
+
+.btn-approve-touch:hover:not(:disabled) {
+  background: var(--apple-accent-hover);
 }
 
 .btn-approve-touch.is-active,
 .btn-approve-touch:disabled {
-  background: #059669;
-  opacity: 0.72;
+  background: var(--apple-green-soft);
+  color: var(--apple-green-ink);
+  opacity: 1;
   cursor: default;
 }
 
 .btn-flag-touch {
-  background: #fef2f2;
-  color: #dc2626;
-  border-color: #fecaca;
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--apple-red-soft);
+  color: var(--apple-red-ink);
+  border-color: transparent;
+  font-size: 12px;
+}
+
+.btn-flag-touch:hover {
+  background: #ffe1de;
 }
 
 .btn-flag-confirm {
-  background: #ef4444;
+  background: var(--apple-red);
   color: #fff;
 }
 
@@ -52,15 +67,28 @@
   gap: 10px;
 }
 
+.review-student-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.review-badge-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 4px;
+}
+
 .mini-avatar {
   position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
   overflow: hidden;
-  border: 1.5px solid #cbd5e1;
-  background: #f1f5f9;
-  color: #64748b;
+  border: 1.5px solid var(--apple-line-strong);
+  background: var(--apple-muted);
+  color: var(--apple-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -73,15 +101,15 @@
 
 .mini-avatar-upload.is-missing {
   border-style: dashed;
-  border-color: #ef4444;
-  background: #fef2f2;
-  color: #dc2626;
+  border-color: rgba(217, 48, 37, 0.5);
+  background: var(--apple-red-soft);
+  color: var(--apple-red-ink);
 }
 
 .mini-avatar-plus {
   position: absolute;
   inset: auto 0 0 0;
-  background: rgba(220, 38, 38, 0.85);
+  background: rgba(217, 48, 37, 0.88);
   color: #fff;
   display: flex;
   align-items: center;
@@ -96,48 +124,50 @@
 }
 
 .review-student-name {
-  font-weight: 800;
+  font-weight: 650;
   font-size: 13.5px;
-  color: #0f172a;
+  color: var(--apple-ink);
+  line-height: 1.25;
 }
 
 .missing-photo-tag {
-  font-size: 11px;
-  color: #dc2626;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--apple-red-soft);
+  color: var(--apple-red-ink);
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .conflict-hint {
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: 11.5px;
-  color: #b45309;
-  font-weight: 700;
+  color: var(--apple-amber-ink);
+  font-weight: 600;
 }
 
 .manager-note-banner {
   margin-top: 6px;
-  padding: 6px 9px;
-  border-radius: 7px;
-  background: #fee2e2;
-  color: #991b1b;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--apple-red-soft);
+  color: var(--apple-red-ink);
   font-size: 12px;
-}
-
-.note-time-text {
-  margin-top: 3px;
-  font-size: 11px;
-  color: #64748b;
+  line-height: 1.4;
 }
 
 .flag-note-editor {
   margin-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid #fca5a5;
-  border-radius: 8px;
-  background: #fff;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(255, 59, 48, 0.25);
+  border-radius: 12px;
+  background: var(--apple-surface);
 }
 
 .flag-note-actions {
@@ -157,46 +187,51 @@
 .review-filter-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-bottom: 2px;
+  gap: 6px;
 }
 
 .review-filter-chips .filter-chip-lg {
-  font-size: 14px;
-  font-weight: 800;
-  padding: 9px 15px;
-  min-height: 42px;
-  border-radius: 10px;
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 0 13px;
+  min-height: 32px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--apple-muted);
+  color: var(--apple-secondary);
   white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.review-filter-chips .filter-chip-lg:hover {
+  background: #e5e5ea;
+  color: var(--apple-ink);
 }
 
 .review-filter-chips .filter-chip-lg.active {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--apple-ink);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.24);
 }
 
 .data-table tr.row-locked-by-other {
-  background: #eff6ff !important;
-  box-shadow: inset 4px 0 0 #2563eb !important;
+  background: rgba(235, 245, 255, 0.65) !important;
+  box-shadow: inset 3.5px 0 0 var(--apple-accent) !important;
 }
 
 .editing-lock-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: #dbeafe;
-  border: 1px solid #93c5fd;
-  color: #1d4ed8;
-  font-size: 11px;
-  font-weight: 800;
+  border-radius: 9999px;
+  background: var(--apple-accent-soft);
+  color: var(--apple-accent);
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .locked-by-other-note {
@@ -204,17 +239,17 @@
   align-items: center;
   gap: 5px;
   margin-top: 6px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  background: #dbeafe;
-  color: #1e40af;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--apple-accent-soft);
+  color: var(--apple-accent);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .table-comment-input:disabled {
-  background: #f1f5f9;
-  color: #475569;
-  border-color: #93c5fd;
+  background: var(--apple-muted);
+  color: var(--apple-secondary);
+  border-color: rgba(0, 113, 227, 0.25);
   cursor: not-allowed;
 }

@@ -15,7 +15,7 @@ export function makeStudentId(): string {
 /**
  * Formats an ISO timestamp into `HH:mm DD/MM/YYYY` in local time.
  */
-export function formatAuditTime(iso?: string): string {
+function formatAuditTime(iso?: string): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';

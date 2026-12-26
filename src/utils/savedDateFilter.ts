@@ -1,30 +1,10 @@
 import type { SavedStudentReport } from '../types/report';
+import { getLocalDateKey, parseDateKeyLocal } from './weekDates';
+
+export { getLocalDateKey, parseDateKeyLocal } from './weekDates';
 
 export const MAX_SAVED_DAYS = 30;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-/**
- * Formats a Date (or ISO string) into a local `YYYY-MM-DD` key.
- */
-export function getLocalDateKey(input: Date | string = new Date()): string {
-  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    return input;
-  }
-  const date = typeof input === 'string' ? new Date(input) : input;
-  if (Number.isNaN(date.getTime())) {
-    return getLocalDateKey(new Date());
-  }
-  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-}
-
-function parseDateKeyLocal(dateKey: string): Date {
-  const [y, m, d] = dateKey.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
-}
 
 /**
  * Formats `YYYY-MM-DD` into `DD/MM/YYYY`.
@@ -45,11 +25,11 @@ export function formatDateKeyShort(dateKey: string): string {
 }
 
 /**
- * Shifts a `YYYY-MM-DD` key by delta days in local time.
+ * Shifts a `YYYY-MM-DD` key by delta days in Vietnam time.
  */
 export function shiftDateKey(dateKey: string, deltaDays: number): string {
   const date = parseDateKeyLocal(dateKey);
-  date.setDate(date.getDate() + deltaDays);
+  date.setUTCDate(date.getUTCDate() + deltaDays);
   return getLocalDateKey(date);
 }
 

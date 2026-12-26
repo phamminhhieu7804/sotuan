@@ -45,7 +45,7 @@ function resolveLastUpdatedMs(rootDir: string): number {
   if (process.env.VERCEL) {
     try {
       const sec = Number(
-        execSync('git log -1 --format=%ct', { cwd: rootDir, encoding: 'utf8' }).trim(),
+        execSync('git log -1 --format=%ct', { cwd: rootDir, encoding: 'utf8', timeout: 3000 }).trim(),
       )
       if (Number.isFinite(sec) && sec > 0) return sec * 1000
     } catch {
